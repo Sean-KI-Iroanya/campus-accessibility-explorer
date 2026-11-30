@@ -41,6 +41,9 @@ def facility_list(request):
                 'category': facility.get_category_display(),
                 'step_free_access': facility.get_step_free_access_display(),
                 'description': facility.description,
+                'accessibility_notes': facility.accessibility_notes,
+                'accessibility_source': facility.accessibility_source,
+                'accessibility_checked_on': facility.accessibility_checked_on,
             },
         })
 
@@ -90,6 +93,9 @@ def nearby_facilities(request):
                 'step_free_access': facility.get_step_free_access_display(),
                 'description': facility.description,
                 'distance_metres': round(facility.distance.m),
+                'accessibility_notes': facility.accessibility_notes,
+                'accessibility_source': facility.accessibility_source,
+                'accessibility_checked_on': facility.accessibility_checked_on,
             },
         })
 

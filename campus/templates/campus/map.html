@@ -319,6 +319,21 @@
                         access.textContent = `Step-free access: ${feature.properties.step_free_access ?? 'Unknown'}`;
                         description.textContent = feature.properties.description || 'No details available yet.';
                         popup.append(title, category, access, description);
+                        const source = feature.properties.accessibility_source?.trim();
+                        const checkedOn = feature.properties.accessibility_checked_on;
+                        const notes = feature.properties.accessibility_notes?.trim();
+
+                        const verification = document.createElement('div');
+                        verification.textContent = source && checkedOn
+                            ? `Checked on ${checkedOn} · Source: ${source}`
+                            : 'Verification: Not verified';
+                        popup.append(verification);
+
+                        if (notes) {
+                            const notesLine = document.createElement('p');
+                            notesLine.textContent = notes;
+                            popup.append(notesLine);
+                        }
 
                         map.setView(position, Math.max(map.getZoom(), 16), { animate: false });
                         L.popup().setLatLng(position).setContent(popup).openOn(map);
