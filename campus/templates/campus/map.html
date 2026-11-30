@@ -44,6 +44,32 @@
     details.manage summary { cursor:pointer; font-size:1.08rem; font-weight:750; padding:8px 0; }
     .section-kicker { color:#12685e; text-transform:uppercase; letter-spacing:.11em; font-size:.71rem; font-weight:800; margin:0 0 8px; }
     @media(max-width:760px) { header { padding:17px 16px; } main { grid-template-columns:minmax(0,1fr); gap:12px; padding:12px; } #map { grid-row:1; position:relative; top:auto; height:48dvh; min-height:300px; } main > section { padding:18px !important; } input,select,textarea { font-size:16px; } }
+
+    #nearby-results {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    }
+
+    #nearby-results button {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        border: 1px solid #a8c1be;
+        border-radius: 8px;
+        background: #fff;
+        color: #102f3b;
+        text-align: left;
+    }
+
+    #nearby-results button:hover {
+        background: #eaf5f1;
+    }
+
+    #nearby-results button:focus-visible {
+        outline: 3px solid #12685e;
+        outline-offset: 2px;
+    }
     </style>
 </head>
 
@@ -72,7 +98,9 @@
             </select>
 
             <p>Choose a radius, then click the map to search.</p>
+            <button type="button" id="use-my-location">Use my location</button>
             <p id="search-status" role="status" aria-live="polite"></p>
+            <ul id="nearby-results" aria-label="Nearby facilities"></ul>
 
             <label for="area-select">Campus area:</label>
             <select id="area-select">
@@ -209,73 +237,124 @@
                 console.error(error);
             });
         }
-        refreshFacilities(true);
         let searchCircle = null;
+        let latestSearch = 0;
 
-        map.on('click', async (event) => {
-            
-            const radiusInput = document.getElementById('radius');
+        async function searchNearby(event) {
+            const searchId = ++latestSearch;
             const status = document.getElementById('search-status');
-            const radius = Number(radiusInput.value);
+            const results = document.getElementById('nearby-results');
+            const radius = Number(document.getElementById('radius').value);
+            const category = document.getElementById('nearby-category').value;
 
-            if (!Number.isFinite(radius) || radius <= 0 || radius > 50000) {
+            results.replaceChildren();
+
+            if (searchCircle) {
+                map.removeLayer(searchCircle);
+                searchCircle = null;
+            }
+
+            if (!Number.isFinite(radius) || radius < 1 || radius > 50000) {
                 status.textContent = 'Enter a radius between 1 and 50,000 metres.';
                 return;
             }
 
-            const lat = event.latlng.lat;
-            const lon = event.latlng.lng;
-
-            if (searchCircle) {
-                map.removeLayer(searchCircle);
-            }
-
             searchCircle = L.circle(event.latlng, {
-                radius: radius,
+                radius,
                 color: '#d44',
-                fillOpacity: 0.1
+                fillOpacity: 0.1,
+                interactive: false,
             }).addTo(map);
 
-            status.textContent = 'Searching for nearby facilities...';
-
             const params = new URLSearchParams({
-                lat: lat,
-                lon: lon,
-                radius: radius
+                lat: event.latlng.lat,
+                lon: event.latlng.lng,
+                radius,
             });
-
-            const category = document.getElementById('nearby-category').value;
 
             if (category) {
                 params.set('category', category);
             }
 
-            try {
-                const response = await fetch(
-                    `/api/facilities/nearby/?${params.toString()}`
-                );
+            status.textContent = 'Searching for nearby facilities...';
 
+            try {
+                const response = await fetch(`/api/facilities/nearby/?${params}`);
                 if (!response.ok) {
                     throw new Error('Search request failed.');
                 }
 
                 const data = await response.json();
-                const count = data.features.length;
+                if (searchId !== latestSearch) return;
 
+                const count = data.features.length;
                 if (count === 0) {
                     status.textContent = 'No facilities found within this radius.';
                     return;
                 }
 
-                const names = data.features.map(feature => {
-                    return `${feature.properties.name} (${feature.properties.distance_metres} m)`;
-                });
+                status.textContent = `Found ${count} nearby. Select a facility to view it on the map.`;
 
-                status.textContent = `Found ${count}: ${names.join(', ')}`;
+                for (const feature of data.features) {
+                    const { id, name, distance_metres } = feature.properties;
+                    const item = document.createElement('li');
+                    const button = document.createElement('button');
+
+                    button.type = 'button';
+                    button.textContent = `${name} (${distance_metres} m)`;
+
+                    button.addEventListener('click', () => {
+                        // GeoJSON stores longitude first. Leaflet takes latitude first.
+                        const [longitude, latitude] = feature.geometry.coordinates;
+                        const position = [latitude, longitude];
+
+                        const popup = document.createElement('div');
+                        const title = document.createElement('strong');
+                        const category = document.createElement('div');
+                        const access = document.createElement('div');
+                        const description = document.createElement('p');
+
+                        title.textContent = name;
+                        category.textContent = feature.properties.category;
+                        access.textContent = `Step-free access: ${feature.properties.step_free_access ?? 'Unknown'}`;
+                        description.textContent = feature.properties.description || 'No details available yet.';
+                        popup.append(title, category, access, description);
+
+                        map.setView(position, Math.max(map.getZoom(), 16), { animate: false });
+                        L.popup().setLatLng(position).setContent(popup).openOn(map);
+                    });
+
+                    item.append(button);
+                    results.append(item);
+                }
             } catch (error) {
+                if (searchId !== latestSearch) return;
                 status.textContent = 'Could not complete the search. Please try again.';
                 console.error(error);
             }
+        }
+        map.on('click', searchNearby);
+        document.getElementById('use-my-location').addEventListener('click', () => {
+            const status = document.getElementById('search-status');
+
+            if (!navigator.geolocation) {
+                status.textContent = 'Location is unavailable. Click the map to search.';
+                return;
+            }
+
+            status.textContent = 'Getting your location…';
+
+            navigator.geolocation.getCurrentPosition(
+                ({ coords }) => {
+                    const latlng = L.latLng(coords.latitude, coords.longitude);
+                    map.setView(latlng, 16);
+                    searchNearby({ latlng });
+                },
+                () => {
+                    status.textContent = 'Could not get your location. Click the map to search.';
+                },
+                { timeout: 10000 }
+            );
         });
 
         fetch('/api/areas/')

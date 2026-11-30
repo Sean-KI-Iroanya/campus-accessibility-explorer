@@ -8,6 +8,8 @@ class Facility(models.Model):
         ('toilet', 'Accessible toilet'),
         ('parking', 'Accessible parking'),
         ('other', 'Other'),
+
+        
     ]
     
 
@@ -15,6 +17,9 @@ class Facility(models.Model):
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
     description = models.TextField(blank=True)
     location = models.PointField(srid=4326)
+    accessibility_notes = models.TextField(blank=True)
+    accessibility_source = models.CharField(max_length=200, blank=True)
+    accessibility_checked_on = models.DateField(blank=True, null=True)
 
     step_free_access = models.CharField(max_length=7, choices=[('yes', 'Yes'), ('no', 'No')], default='unknown')
 
