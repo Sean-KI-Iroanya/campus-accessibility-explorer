@@ -188,6 +188,7 @@
             </details>
         </section>
 
+        <div id="crowd-csrf" hidden>{% csrf_token %}</div>
         <div id="map" aria-label="Map showing sample campus facilities"></div>
     </main>
 
@@ -449,6 +450,78 @@
                         popup.append(document.createElement('br'), link);
                     }
 
+                    const crowdStatus = document.createElement('p');
+                    crowdStatus.setAttribute('role', 'status');
+                    popup.append(crowdStatus);
+
+                    const crowdUrl = `/api/facilities/${feature.properties.id}/crowd-reports/`;
+                    let latestCrowdRequest = 0;
+
+                    async function refreshCrowdStatus() {
+                        const requestId = ++latestCrowdRequest;
+                        crowdStatus.textContent = 'Checking crowd reports…';
+
+                        try {
+                            const response = await fetch(crowdUrl, { cache: 'no-store' });
+                            if (!response.ok) throw new Error('Could not load crowd reports.');
+
+                            const report = await response.json();
+                            if (requestId !== latestCrowdRequest) return;
+
+                            crowdStatus.textContent = report.status
+                                ? `Last reported: ${report.status} at ${new Date(report.reported_at).toLocaleTimeString([], {
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                })}`
+                                : 'No recent crowd reports.';
+                        } catch {
+                            if (requestId === latestCrowdRequest) {
+                                crowdStatus.textContent = 'Could not load crowd reports.';
+                            }
+                        }
+                    }
+
+                    marker.on('popupopen', refreshCrowdStatus);
+
+
+                    const feedback = document.createElement('p');
+                feedback.setAttribute('role', 'status');
+                popup.append(feedback);
+
+                for (const [status, label] of [['empty', 'Empty'], ['crowded', 'Crowded']]) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.textContent = `Report ${label}`;
+
+                    button.addEventListener('click', async () => {
+                        button.disabled = true;
+                        feedback.textContent = 'Saving report…';
+
+                        try {
+                            const token = document.querySelector('#crowd-csrf input').value;
+                            const response = await fetch(
+                                `/api/facilities/${feature.properties.id}/crowd-reports/`,
+                                {
+                                    method: 'POST',
+                                    headers: { 'X-CSRFToken': token },
+                                    body: new URLSearchParams({ status })
+                                }
+                            );
+
+                            if (!response.ok) throw new Error('Report could not be saved.');
+
+                            const report = await response.json();
+                            feedback.textContent = `Report saved: ${report.status}.`;
+                            await refreshCrowdStatus();
+                        } catch {
+                            feedback.textContent = 'Could not save your report. Try again.';
+                        } finally {
+                            button.disabled = false;
+                        }
+                    });
+
+                    popup.append(button);
+                }
                     marker.bindPopup(popup);
                 }
             }).addTo(map);

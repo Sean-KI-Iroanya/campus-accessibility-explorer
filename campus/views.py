@@ -1,12 +1,16 @@
 import json
 import math
 
+from datetime import timedelta
+
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import D
 from django.views.decorators.http import require_http_methods
+from django.utils import timezone
+from .models import CrowdReport
 
 from rest_framework.decorators import api_view, renderer_classes
 from rest_framework.renderers import JSONRenderer
@@ -324,3 +328,32 @@ def facility_detail(request, facility_id):
     facility.save()
 
     return JsonResponse(facility_response(facility))
+
+@require_http_methods(["GET", "POST"])
+def create_crowd_report(request, facility_id):
+    facility = Facility.objects.filter(pk=facility_id).first()
+    if facility is None:
+        return JsonResponse({"error": "Facility not found."}, status=404)
+
+    if request.method == "GET":
+        cutoff = timezone.now() - timedelta(hours=1)
+        report = (
+            facility.crowd_reports.filter(reported_at__gte=cutoff)
+            .order_by("-reported_at", "-pk")
+            .first()
+        )
+
+        if report is None:
+            return JsonResponse({"status": None, "reported_at": None})
+
+        return JsonResponse({
+            "status": report.get_status_display(),
+            "reported_at": report.reported_at.isoformat(),
+        })
+
+    status = request.POST.get("status")
+    if status not in CrowdReport.Status.values:
+        return JsonResponse({"error": "Choose Empty or Crowded."}, status=400)
+
+    report = CrowdReport.objects.create(facility=facility, status=status)
+    return JsonResponse({"status": report.get_status_display()}, status=201)

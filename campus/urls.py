@@ -29,4 +29,10 @@ urlpatterns = [
         views.facility_detail,
         name='facility_detail',
     ),
+
+    path(
+        "api/facilities/<int:facility_id>/crowd-reports/",
+        views.create_crowd_report,
+        name="create_crowd_report",
+    ),
 ]

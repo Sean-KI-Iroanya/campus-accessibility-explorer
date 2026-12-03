@@ -45,3 +45,15 @@ class CampusPath(models.Model):
     def __str__(self):
         return self.name
 
+class CrowdReport(models.Model):
+    class Status(models.TextChoices):
+        EMPTY = "empty", "Empty"
+        CROWDED = "crowded", "Crowded"
+
+    facility = models.ForeignKey(
+        Facility,
+        on_delete=models.CASCADE,
+        related_name="crowd_reports",
+    )
+    status = models.CharField(max_length=10, choices=Status.choices)
+    reported_at = models.DateTimeField(auto_now_add=True)
