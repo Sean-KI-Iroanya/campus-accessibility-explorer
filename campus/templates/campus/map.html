@@ -112,8 +112,8 @@
 
             <label for="destination-query">Destination name (optional)</label>
             <input type="search" id="destination-query" placeholder="e.g. Random Library">
-            <label for="destination-query">Destination name (optional)</label>
             <button type="button" id="area-search">Find facilities in area</button>
+            <ul id="area-results" class="result-list" aria-label="Campus search results"></ul>
             <button type="button" id="paths-search">Show paths in area</button>
 
             <p id="area-status" role="status" aria-live="polite"></p>
@@ -420,9 +420,43 @@
                 console.error(error);
             });
 
+            const areaResults = document.getElementById('area-results');
+            const selectedDestinationLayer = L.geoJSON(null, {
+                onEachFeature(feature, marker) {
+                    const popup = document.createElement('div');
+
+                    const name = document.createElement('strong');
+                    name.textContent = feature.properties.name;
+                    popup.append(name);
+
+                    const { lat, lng } = marker.getLatLng();
+                    const travelModes = [
+                        ['walking', 'Walking directions'],
+                        ['transit', 'Public transport directions']
+                    ];
+
+                    for (const [mode, label] of travelModes) {
+                        const url = new URL('https://www.google.com/maps/dir/');
+                        url.searchParams.set('api', '1');
+                        url.searchParams.set('destination', `${lat},${lng}`);
+                        url.searchParams.set('travelmode', mode);
+
+                        const link = document.createElement('a');
+                        link.href = url.toString();
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
+                        link.textContent = label;
+                        popup.append(document.createElement('br'), link);
+                    }
+
+                    marker.bindPopup(popup);
+                }
+            }).addTo(map);
             document.getElementById('area-search').addEventListener('click', async () => {
                 const areaId = document.getElementById('area-select').value;
                 const status = document.getElementById('area-status');
+                areaResults.replaceChildren();
+                selectedDestinationLayer.clearLayers();
 
                 if (!areaId) {
                     status.textContent = 'Please choose a campus area.';
@@ -450,9 +484,24 @@
                         return;
                     }
 
-                    const names = data.features.map(feature => feature.properties.name);
-                    status.textContent =
-                        `Found ${count} in ${data.area}: ${names.join(', ')}`;
+                    status.textContent = `Found ${count} in ${data.area}.`;
+
+                    for (const feature of data.features) {
+                        const item = document.createElement('li');
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.textContent = feature.properties.name;
+
+                        button.addEventListener('click', () => {
+                            selectedDestinationLayer.clearLayers().addData(feature);
+                            const [marker] = selectedDestinationLayer.getLayers();
+                            map.setView(marker.getLatLng(), 17);
+                            marker.openPopup();
+                        });
+
+                        item.append(button);
+                        areaResults.append(item);
+                    }
                 } catch (error) {
                     status.textContent = 'Could not search the area. Please try again.';
                     console.error(error);
