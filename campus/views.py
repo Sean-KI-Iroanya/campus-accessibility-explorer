@@ -120,6 +120,20 @@ def facilities_in_area(request, area_id):
         location__coveredby=area.boundary
     )
 
+    # Filter by category if provided in the query parameters.
+    category = request.GET.get("category", "")
+    if category:
+        valid_categories = dict(Facility.CATEGORY_CHOICES)
+        if category not in valid_categories:
+            return JsonResponse({"error": "Choose a valid facility category."}, status=400)
+
+        facilities = facilities.filter(category=category)
+
+    # Filter by name if provided in the query parameters.
+    name_query = request.GET.get("q", "").strip()
+    if name_query:
+        facilities = facilities.filter(name__icontains=name_query)
+
     features = []
 
     for facility in facilities:

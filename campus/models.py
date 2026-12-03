@@ -8,9 +8,12 @@ class Facility(models.Model):
         ('toilet', 'Accessible toilet'),
         ('parking', 'Accessible parking'),
         ('other', 'Other'),
+        ("social", "Social gathering"),
+        ("gym", "Gym"),
+        ("library", "Library"),
+        ]
 
-        
-    ]
+    campus_area = models.ForeignKey("CampusArea", on_delete=models.SET_NULL, null=True, blank=True, related_name="facilities")
     
 
     name = models.CharField(max_length=100)

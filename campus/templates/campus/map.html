@@ -94,6 +94,9 @@
                 <option value="lift">Lift</option>
                 <option value="toilet">Accessible toilet</option>
                 <option value="parking">Accessible parking</option>
+                <option value="library">Library</option>
+                <option value="gym">Gym</option>
+                <option value="social">Social gathering</option>
                 <option value="other">Other</option>
             </select>
 
@@ -107,6 +110,9 @@
                 <option value="">Choose an area</option>
             </select>
 
+            <label for="destination-query">Destination name (optional)</label>
+            <input type="search" id="destination-query" placeholder="e.g. Random Library">
+            <label for="destination-query">Destination name (optional)</label>
             <button type="button" id="area-search">Find facilities in area</button>
             <button type="button" id="paths-search">Show paths in area</button>
 
@@ -426,10 +432,12 @@
                 status.textContent = 'Searching the selected area...';
 
                 try {
+                    const category = document.getElementById('nearby-category').value;
+                    const query = document.getElementById('destination-query').value.trim();
+                    const params = new URLSearchParams({ category, q: query });
                     const response = await fetch(
-                        `/api/areas/${encodeURIComponent(areaId)}/facilities/`
+                        `/api/areas/${encodeURIComponent(areaId)}/facilities/?${params}`
                     );
-
                     if (!response.ok) {
                         throw new Error('Area search failed.');
                     }
