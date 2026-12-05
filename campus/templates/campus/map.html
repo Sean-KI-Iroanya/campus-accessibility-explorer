@@ -318,6 +318,13 @@
                     button.textContent = `${name} (${distance_metres} m)`;
 
                     button.addEventListener('click', () => {
+                        if (studyAreaId) {
+                            selectedDestinationLayer.clearLayers().addData(feature);
+                            const [marker] = selectedDestinationLayer.getLayers();
+                            map.setView(marker.getLatLng(), 17, { animate: false });
+                            marker.openPopup();
+                            return;
+                        }
                         // GeoJSON stores longitude first. Leaflet takes latitude first.
                         const [longitude, latitude] = feature.geometry.coordinates;
                         const position = [latitude, longitude];
@@ -461,6 +468,11 @@
                     name.textContent = feature.properties.name;
                     popup.append(name);
 
+                    const access = document.createElement('p');
+                    const stepFree = feature.properties.step_free_access || 'Unknown';
+                    access.textContent = `Step-free access: ${stepFree}`;
+                    popup.append(access);
+                    
                     const { lat, lng } = marker.getLatLng();
                     const travelModes = [
                         ['walking', 'Walking directions'],
