@@ -84,6 +84,10 @@ def nearby_facilities(request):
             return Response({"error": "Campus area not found."}, status=404)
 
         facilities = facilities.filter(location__coveredby=area.boundary)
+
+    access = params.get("step_free_access")
+    if access is not None:
+        facilities = facilities.filter(step_free_access=access)
         
     facilities = facilities.annotate(
         distance=Distance("location", centre)

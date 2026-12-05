@@ -109,6 +109,13 @@
             <select id="area-select">
                 <option value="">Choose an area</option>
             </select>
+
+            <label for="study-access">Entrance access</label>
+            <select id="study-access">
+                <option value="">Any entrance access</option>
+                <option value="yes">Step-free entrance</option>
+                <option value="no">Steps required</option>
+            </select>
             <button type="button" id="find-study-space">Find a study space near me</button>
 
             <label for="destination-query">Destination name (optional)</label>
@@ -249,7 +256,7 @@
         let latestSearch = 0;
 
         async function searchNearby({ latlng, studyAreaId = studyAreaForMapClick }) {
-            studyAreaForMapClick = null;
+            
             const searchId = ++latestSearch;
             const status = document.getElementById('search-status');
             const results = document.getElementById('nearby-results');
@@ -288,6 +295,11 @@
             if (studyAreaId) {
                 params.set('area_id', studyAreaId);
                 params.set('category', 'library');
+
+                const access = document.getElementById('study-access').value;
+                if (access) {
+                    params.set('step_free_access', access);
+                }
             }
 
             status.textContent = 'Searching for nearby facilities...';
@@ -376,7 +388,7 @@
 
         function searchFromLocation(studyAreaId = null) {
             const status = document.getElementById('search-status');
-            studyAreaForMapClick = null;
+            studyAreaForMapClick = studyAreaId;
 
             function useMapFallback() {
                 studyAreaForMapClick = studyAreaId;
@@ -472,7 +484,7 @@
                     const stepFree = feature.properties.step_free_access || 'Unknown';
                     access.textContent = `Step-free access: ${stepFree}`;
                     popup.append(access);
-                    
+
                     const { lat, lng } = marker.getLatLng();
                     const travelModes = [
                         ['walking', 'Walking directions'],

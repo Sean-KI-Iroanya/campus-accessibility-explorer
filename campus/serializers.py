@@ -11,6 +11,12 @@ class NearbyFacilityQuerySerializer(serializers.Serializer):
     radius = serializers.FloatField(max_value=50000)
     category = serializers.CharField(required=False, allow_blank=True)
 
+    area_id = serializers.IntegerField(required=False, min_value=1)
+    step_free_access = serializers.ChoiceField(
+        choices=Facility._meta.get_field("step_free_access").choices,
+        required=False,
+    )
+
     def validate_category(self, value):
         if value and value not in dict(Facility.CATEGORY_CHOICES):
             raise serializers.ValidationError("Choose a valid facility category.")
