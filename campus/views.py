@@ -77,6 +77,14 @@ def nearby_facilities(request):
     if category:
         facilities = facilities.filter(category=category)
 
+    area_id = params.get("area_id")
+    if area_id is not None:
+        area = CampusArea.objects.filter(pk=area_id).first()
+        if area is None:
+            return Response({"error": "Campus area not found."}, status=404)
+
+        facilities = facilities.filter(location__coveredby=area.boundary)
+        
     facilities = facilities.annotate(
         distance=Distance("location", centre)
     ).order_by("distance")

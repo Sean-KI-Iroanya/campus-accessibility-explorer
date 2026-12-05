@@ -109,6 +109,7 @@
             <select id="area-select">
                 <option value="">Choose an area</option>
             </select>
+            <button type="button" id="find-study-space">Find a study space near me</button>
 
             <label for="destination-query">Destination name (optional)</label>
             <input type="search" id="destination-query" placeholder="e.g. Random Library">
@@ -247,7 +248,8 @@
         let searchCircle = null;
         let latestSearch = 0;
 
-        async function searchNearby(event) {
+        async function searchNearby({ latlng, studyAreaId = studyAreaForMapClick }) {
+            studyAreaForMapClick = null;
             const searchId = ++latestSearch;
             const status = document.getElementById('search-status');
             const results = document.getElementById('nearby-results');
@@ -266,7 +268,7 @@
                 return;
             }
 
-            searchCircle = L.circle(event.latlng, {
+            searchCircle = L.circle(latlng, {
                 radius,
                 color: '#d44',
                 fillOpacity: 0.1,
@@ -274,13 +276,18 @@
             }).addTo(map);
 
             const params = new URLSearchParams({
-                lat: event.latlng.lat,
-                lon: event.latlng.lng,
+                lat: latlng.lat,
+                lon: latlng.lng,
                 radius,
             });
 
             if (category) {
                 params.set('category', category);
+            }
+
+            if (studyAreaId) {
+                params.set('area_id', studyAreaId);
+                params.set('category', 'library');
             }
 
             status.textContent = 'Searching for nearby facilities...';
@@ -355,12 +362,22 @@
                 console.error(error);
             }
         }
-        map.on('click', searchNearby);
-        document.getElementById('use-my-location').addEventListener('click', () => {
+        map.on('click', (event) => {
+            searchNearby({ latlng: event.latlng });
+        });
+        let studyAreaForMapClick = null;
+
+        function searchFromLocation(studyAreaId = null) {
             const status = document.getElementById('search-status');
+            studyAreaForMapClick = null;
+
+            function useMapFallback() {
+                studyAreaForMapClick = studyAreaId;
+                status.textContent = 'Could not get your location. Click the map to choose where to search.';
+            }
 
             if (!navigator.geolocation) {
-                status.textContent = 'Location is unavailable. Click the map to search.';
+                useMapFallback();
                 return;
             }
 
@@ -370,13 +387,27 @@
                 ({ coords }) => {
                     const latlng = L.latLng(coords.latitude, coords.longitude);
                     map.setView(latlng, 16);
-                    searchNearby({ latlng });
+                    searchNearby({ latlng, studyAreaId });
                 },
-                () => {
-                    status.textContent = 'Could not get your location. Click the map to search.';
-                },
+                useMapFallback,
                 { timeout: 10000 }
             );
+        }
+
+        document.getElementById('use-my-location').addEventListener('click', () => {
+            searchFromLocation();
+        });
+
+        document.getElementById('find-study-space').addEventListener('click', () => {
+            const areaId = document.getElementById('area-select').value;
+
+            if (!areaId) {
+                document.getElementById('area-status').textContent = 'Choose a campus first.';
+                return;
+            }
+
+            document.getElementById('area-status').textContent = '';
+            searchFromLocation(areaId);
         });
 
         fetch('/api/areas/')
