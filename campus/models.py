@@ -18,6 +18,16 @@ class Facility(models.Model):
 
     name = models.CharField(max_length=100)
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
+    class LibraryType(models.TextChoices):
+        CAMPUS = "campus", "Campus library"
+        PUBLIC = "public", "Public library"
+
+    library_type = models.CharField(
+        max_length=10,
+        choices=LibraryType.choices,
+        blank=True,
+        default="",
+    )   
     description = models.TextField(blank=True)
     location = models.PointField(srid=4326)
     accessibility_notes = models.TextField(blank=True)

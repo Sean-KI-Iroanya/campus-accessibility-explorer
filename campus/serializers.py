@@ -12,6 +12,12 @@ class NearbyFacilityQuerySerializer(serializers.Serializer):
     category = serializers.CharField(required=False, allow_blank=True)
 
     area_id = serializers.IntegerField(required=False, min_value=1)
+
+    library_type = serializers.ChoiceField(
+        choices=Facility._meta.get_field("library_type").choices,
+        required=False,
+    )
+
     step_free_access = serializers.ChoiceField(
         choices=Facility._meta.get_field("step_free_access").choices,
         required=False,

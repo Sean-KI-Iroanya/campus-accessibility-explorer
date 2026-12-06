@@ -88,7 +88,12 @@ def nearby_facilities(request):
     access = params.get("step_free_access")
     if access is not None:
         facilities = facilities.filter(step_free_access=access)
-        
+
+    library_type = params.get("library_type")
+    if library_type is not None:
+        facilities = facilities.filter(library_type=library_type)
+
+
     facilities = facilities.annotate(
         distance=Distance("location", centre)
     ).order_by("distance")
@@ -168,6 +173,7 @@ def facilities_in_area(request, area_id):
                 'category': facility.get_category_display(),
                 'step_free_access': facility.get_step_free_access_display(),
                 'description': facility.description,
+                'library_type': facility.get_library_type_display(),
             },
         })
 

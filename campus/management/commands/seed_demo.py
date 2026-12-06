@@ -41,6 +41,7 @@ class Command(BaseCommand):
             ("Grangegorman Demo Lift", "lift", -6.2780, 53.3550),
             ("Grangegorman Demo Toilet", "toilet", -6.2775, 53.3560),
             ("Grangegorman Demo Parking", "parking", -6.2800, 53.3545),
+            ("Grangegorman Demo Library", "library", -6.2790, 53.3540),
         ]
 
         for name, category, longitude, latitude in facilities:

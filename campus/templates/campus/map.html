@@ -116,6 +116,11 @@
                 <option value="yes">Step-free entrance</option>
                 <option value="no">Steps required</option>
             </select>
+            <label for="study-library-type">Library type</label>
+            <select id="study-library-type">
+                <option value="campus">Campus library</option>
+                <option value="public">Public library nearby</option>
+            </select>
             <button type="button" id="find-study-space">Find a study space near me</button>
 
             <label for="destination-query">Destination name (optional)</label>
@@ -293,9 +298,15 @@
             }
 
             if (studyAreaId) {
-                params.set('area_id', studyAreaId);
-                params.set('category', 'library');
+                const libraryType = document.getElementById('study-library-type').value;
 
+                params.set('category', 'library');
+                params.set('library_type', libraryType);
+
+                if (libraryType === 'campus') {
+                    params.set('area_id', studyAreaId);
+                }
+                
                 const access = document.getElementById('study-access').value;
                 if (access) {
                     params.set('step_free_access', access);
