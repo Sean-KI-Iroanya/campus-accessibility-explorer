@@ -375,3 +375,21 @@ def create_crowd_report(request, facility_id):
 
     report = CrowdReport.objects.create(facility=facility, status=status)
     return JsonResponse({"status": report.get_status_display()}, status=201)
+
+@require_http_methods(["GET"])
+def demo_eircode_lookup(request):
+    eircode = "".join(request.GET.get("eircode", "").upper().split())
+
+    locations = {
+        "D24FKT9": {"lat": 53.29108, "lon": -6.36564},
+        "D24TNP8": {"lat": 53.28825, "lon": -6.37358},
+    }
+
+    location = locations.get(eircode)
+    if location is None:
+        return JsonResponse(
+            {"error": "Try a demo Eircode: D24 FKT9 or D24 TNP8."},
+            status=404,
+        )
+
+    return JsonResponse(location)

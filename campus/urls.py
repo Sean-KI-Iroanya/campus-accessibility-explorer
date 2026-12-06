@@ -35,4 +35,8 @@ urlpatterns = [
         views.create_crowd_report,
         name="create_crowd_report",
     ),
+
+    path("api/demo-eircode/", 
+         views.demo_eircode_lookup, 
+         name="demo_eircode_lookup"),
 ]

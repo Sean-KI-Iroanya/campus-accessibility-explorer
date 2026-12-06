@@ -116,12 +116,20 @@
                 <option value="yes">Step-free entrance</option>
                 <option value="no">Steps required</option>
             </select>
+
             <label for="study-library-type">Library type</label>
+
             <select id="study-library-type">
                 <option value="campus">Campus library</option>
                 <option value="public">Public library nearby</option>
             </select>
+
             <button type="button" id="find-study-space">Find a study space near me</button>
+
+            <label for="study-eircode">Search from a demo Eircode</label>
+            <input id="study-eircode" type="text" placeholder="D24 FKT9">
+            <button type="button" id="search-study-eircode">Find libraries by Eircode</button>
+            <small>Try D24 FKT9 or D24 TNP8.</small>
 
             <label for="destination-query">Destination name (optional)</label>
             <input type="search" id="destination-query" placeholder="e.g. Random Library">
@@ -306,7 +314,7 @@
                 if (libraryType === 'campus') {
                     params.set('area_id', studyAreaId);
                 }
-                
+
                 const access = document.getElementById('study-access').value;
                 if (access) {
                     params.set('step_free_access', access);
@@ -438,6 +446,43 @@
 
             document.getElementById('area-status').textContent = '';
             searchFromLocation(areaId);
+        });
+
+        const eircodeButton = document.getElementById('search-study-eircode');
+
+        eircodeButton.addEventListener('click', async () => {
+            const status = document.getElementById('search-status');
+            const areaId = document.getElementById('area-select').value;
+            const eircode = document.getElementById('study-eircode').value.trim();
+
+            if (!areaId || !eircode) {
+                status.textContent = 'Choose a campus and enter a demo Eircode.';
+                return;
+            }
+
+            eircodeButton.disabled = true;
+            status.textContent = 'Looking up Eircode…';
+
+            try {
+                const params = new URLSearchParams({ eircode });
+                const response = await fetch(`/api/demo-eircode/?${params}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    status.textContent = data.error || 'Could not look up that Eircode.';
+                    return;
+                }
+
+                const latlng = L.latLng(data.lat, data.lon);
+                studyAreaForMapClick = areaId;
+                map.setView(latlng, 16);
+                await searchNearby({ latlng, studyAreaId: areaId });
+            } catch (error) {
+                status.textContent = 'Could not complete the Eircode search. Try again.';
+                console.error(error);
+            } finally {
+                eircodeButton.disabled = false;
+            }
         });
 
         fetch('/api/areas/')
