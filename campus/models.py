@@ -67,3 +67,24 @@ class CrowdReport(models.Model):
     )
     status = models.CharField(max_length=10, choices=Status.choices)
     reported_at = models.DateTimeField(auto_now_add=True)
+
+class PlaceRating(models.Model):
+    facility = models.ForeignKey(
+        Facility,
+        on_delete=models.CASCADE,
+        related_name="ratings",
+    )
+    voter_id = models.UUIDField()
+    score = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["facility", "voter_id"],
+                name="unique_place_rating_per_voter",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(score__gte=1, score__lte=5),
+                name="place_rating_score_between_1_and_5",
+            ),
+        ]

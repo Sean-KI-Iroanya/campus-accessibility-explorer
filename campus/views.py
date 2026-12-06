@@ -12,6 +12,10 @@ from django.views.decorators.http import require_http_methods
 from django.utils import timezone
 from .models import CrowdReport
 
+from uuid import uuid4
+from django.db.models import Avg, Count
+from .models import PlaceRating
+
 from rest_framework.decorators import api_view, renderer_classes
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
@@ -393,3 +397,30 @@ def demo_eircode_lookup(request):
         )
 
     return JsonResponse(location)
+
+@require_http_methods(["GET", "POST"])
+def place_ratings(request, facility_id):
+    if not Facility.objects.filter(pk=facility_id).exists():
+        return JsonResponse({"error": "Place not found."}, status=404)
+
+    if request.method == "POST":
+        score = request.POST.get("score")
+        if score not in {"1", "2", "3", "4", "5"}:
+            return JsonResponse({"error": "Choose a rating from 1 to 5."}, status=400)
+
+        voter_id = request.session.get("rating_voter_id")
+        if voter_id is None:
+            voter_id = str(uuid4())
+            request.session["rating_voter_id"] = voter_id
+
+        PlaceRating.objects.update_or_create(
+            facility_id=facility_id,
+            voter_id=voter_id,
+            defaults={"score": int(score)},
+        )
+
+    summary = PlaceRating.objects.filter(facility_id=facility_id).aggregate(
+        average=Avg("score"),
+        count=Count("id"),
+    )
+    return JsonResponse(summary)

@@ -633,6 +633,71 @@
 
                     popup.append(button);
                 }
+
+                    const ratingUrl = `/api/facilities/${feature.properties.id}/ratings/`;
+
+                    const ratingSummary = document.createElement('p');
+                    ratingSummary.setAttribute('role', 'status');
+
+                    const ratingLabel = document.createElement('label');
+                    ratingLabel.textContent = 'Your rating ';
+
+                    const ratingSelect = document.createElement('select');
+
+                    for (let stars = 1; stars <= 5; stars++) {
+                        ratingSelect.add(new Option(`${stars} / 5`, String(stars)));
+                    }
+                    ratingSelect.value = '5';
+                    ratingLabel.append(ratingSelect);
+
+                    const saveRating = document.createElement('button');
+                    saveRating.type = 'button';
+                    saveRating.textContent = 'Save rating';
+
+                    async function updateRating(options, pendingMessage, errorMessage) {
+                        saveRating.disabled = true;
+                        ratingSummary.textContent = pendingMessage;
+
+                        try {
+                            const response = await fetch(ratingUrl, options);
+                            if (!response.ok) throw new Error('Rating request failed.');
+
+                            const { average, count } = await response.json();
+                            ratingSummary.textContent = count
+                                ? `${average.toFixed(1)} / 5 from ${count} ${count === 1 ? 'rating' : 'ratings'}`
+                                : 'No ratings yet.';
+                        } catch (error) {
+                            ratingSummary.textContent = errorMessage;
+                            console.error(error);
+                        } finally {
+                            saveRating.disabled = false;
+                        }
+                    }
+
+                    marker.on('popupopen', () => {
+                        updateRating(
+                            { cache: 'no-store' },
+                            'Loading ratings…',
+                            'Could not load ratings.'
+                        );
+                    });
+
+                    saveRating.addEventListener('click', () => {
+                        const token = document.querySelector('#crowd-csrf input').value;
+
+                        updateRating(
+                            {
+                                method: 'POST',
+                                headers: { 'X-CSRFToken': token },
+                                body: new URLSearchParams({ score: ratingSelect.value })
+                            },
+                            'Saving your rating…',
+                            'Could not save your rating. Try again.'
+                        );
+                    });
+
+                    popup.append(ratingSummary, ratingLabel, saveRating);
+
                     marker.bindPopup(popup);
                 }
             }).addTo(map);

@@ -39,4 +39,10 @@ urlpatterns = [
     path("api/demo-eircode/", 
          views.demo_eircode_lookup, 
          name="demo_eircode_lookup"),
+
+    path(
+        "api/facilities/<int:facility_id>/ratings/",
+        views.place_ratings,
+        name="place_ratings",
+    ),
 ]
