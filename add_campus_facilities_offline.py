@@ -83,6 +83,25 @@ FACILITIES = [
         "North Campus Students' Union building. Check the union for scheduled events.",
         "https://mapcarta.com/W337384277",
     ),
+
+    (
+    "Sasta By The River", "restaurant",
+    -6.594312888008801, 53.38159603910911,
+    "Restaurant near Maynooth University.",
+    "https://www.sasta.ie/locations/maynooth/",
+    ),
+    (
+        "GM Hopkins International", "restaurant",
+        -6.220698234012784, 53.305394260636724,
+        "Dining pin for UCD Belfield.",
+        "https://mapcarta.com/W220393260",
+    ),
+    (
+        "Main Restaurant", "restaurant",
+        -6.264390646870421, 53.38602452711906,
+        "Dining pin for DCU Glasnevin.",
+        "https://mapcarta.com/W58217646",
+    ),
 ]
 
 
