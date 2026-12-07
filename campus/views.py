@@ -102,10 +102,20 @@ def nearby_facilities(request):
         distance=Distance("location", centre)
     ).order_by("distance")
 
+    if params["sort"] == "top_rated":
+        facilities = (
+            facilities.annotate(
+                average_rating=Avg("ratings__score"),
+                rating_count=Count("ratings"),
+            )
+            .filter(rating_count__gt=0)
+            .order_by("-average_rating", "-rating_count", "distance", "pk")
+        )
+
     features = []
 
     for facility in facilities:
-        features.append({
+        feature ={
             'type': 'Feature',
             'geometry': {
                 'type': 'Point',
@@ -122,12 +132,18 @@ def nearby_facilities(request):
                 'accessibility_source': facility.accessibility_source,
                 'accessibility_checked_on': facility.accessibility_checked_on,
             },
-        })
+        }
 
-    return Response({
-        'type': 'FeatureCollection',
-        'features': features,
-    })
+        if params["sort"] == "top_rated":
+            feature["properties"]["average_rating"] = round(facility.average_rating, 1)
+            feature["properties"]["rating_count"] = facility.rating_count
+
+        features.append(feature)
+
+        return Response({
+            'type': 'FeatureCollection',
+            'features': features,
+        })
 
 @api_view(["GET"])
 @renderer_classes([JSONRenderer])

@@ -18,6 +18,11 @@ class NearbyFacilityQuerySerializer(serializers.Serializer):
         required=False,
     )
 
+    sort = serializers.ChoiceField(
+        choices=["distance", "top_rated"],
+        default="distance",
+    )
+    
     step_free_access = serializers.ChoiceField(
         choices=Facility._meta.get_field("step_free_access").choices,
         required=False,

@@ -101,6 +101,11 @@
             </select>
 
             <p>Choose a radius, then click the map to search.</p>
+            <label for="nearby-sort">Sort nearby results</label>
+            <select id="nearby-sort">
+                <option value="distance">Nearest</option>
+                <option value="top_rated">Top-rated</option>
+            </select>
             <button type="button" id="use-my-location">Use my location</button>
             <p id="search-status" role="status" aria-live="polite"></p>
             <ul id="nearby-results" aria-label="Nearby facilities"></ul>
@@ -120,6 +125,7 @@
             <label for="study-library-type">Library type</label>
 
             <select id="study-library-type">
+                <option value="">Any library nearby</option>
                 <option value="campus">Campus library</option>
                 <option value="public">Public library nearby</option>
             </select>
@@ -301,6 +307,9 @@
                 radius,
             });
 
+            const sort = document.getElementById('nearby-sort').value;
+            params.set('sort', sort);
+
             if (category) {
                 params.set('category', category);
             }
@@ -309,7 +318,9 @@
                 const libraryType = document.getElementById('study-library-type').value;
 
                 params.set('category', 'library');
-                params.set('library_type', libraryType);
+                if (libraryType) {
+                    params.set('library_type', libraryType);
+                }
 
                 if (libraryType === 'campus') {
                     params.set('area_id', studyAreaId);
@@ -344,6 +355,13 @@
                     const { id, name, distance_metres } = feature.properties;
                     const item = document.createElement('li');
                     const button = document.createElement('button');
+
+                    const { average_rating, rating_count } = feature.properties;
+
+                    if (rating_count > 0) {
+                        const label = rating_count === 1 ? 'rating' : 'ratings';
+                        button.textContent += ` · ${Number(average_rating).toFixed(1)}/5 (${rating_count} ${label})`;
+                    }
 
                     button.type = 'button';
                     button.textContent = `${name} (${distance_metres} m)`;
@@ -729,7 +747,9 @@
                     const count = data.features.length;
 
                     if (count === 0) {
-                        status.textContent = `No facilities found in ${data.area}.`;
+                       status.textContent = sort === 'top_rated'
+                        ? 'No rated places match this search.'
+                        : 'No facilities found within this radius.';
                         return;
                     }
 
