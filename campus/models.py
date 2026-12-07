@@ -3,14 +3,15 @@ from django.contrib.gis.db import models
 
 class Facility(models.Model):
     CATEGORY_CHOICES = [
-        ('entrance', 'Accessible entrance'),
-        ('lift', 'Lift'),
-        ('toilet', 'Accessible toilet'),
-        ('parking', 'Accessible parking'),
-        ('other', 'Other'),
+        ("entrance", "Accessible entrance"),
+        ("lift", "Lift"),
+        ("toilet", "Accessible toilet"),
+        ("parking", "Accessible parking"),
+        ("other", "Other"),
         ("social", "Social gathering"),
         ("gym", "Gym"),
         ("library", "Library"),
+        ("restaurant", "Restaurant"),
         ]
 
     campus_area = models.ForeignKey("CampusArea", on_delete=models.SET_NULL, null=True, blank=True, related_name="facilities")

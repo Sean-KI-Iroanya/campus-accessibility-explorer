@@ -97,6 +97,7 @@
                 <option value="library">Library</option>
                 <option value="gym">Gym</option>
                 <option value="social">Social gathering</option>
+                <option value="restaurant">Restaurant</option>
                 <option value="other">Other</option>
             </select>
 
@@ -274,6 +275,21 @@
         let searchCircle = null;
         let latestSearch = 0;
 
+        document.getElementById('nearby-category').addEventListener('change', () => {
+            latestSearch += 1;
+
+            document.getElementById('nearby-results').replaceChildren();
+            document.getElementById('search-status').textContent =
+                'Click the map or use your location to search for this facility type.';
+
+            if (searchCircle) {
+                map.removeLayer(searchCircle);
+                searchCircle = null;
+            }
+
+            map.closePopup();
+        });
+
         async function searchNearby({ latlng, studyAreaId = studyAreaForMapClick }) {
             
             const searchId = ++latestSearch;
@@ -419,7 +435,7 @@
             }
         }
         map.on('click', (event) => {
-            searchNearby({ latlng: event.latlng });
+            searchNearby({ latlng: event.latlng});
         });
         let studyAreaForMapClick = null;
 

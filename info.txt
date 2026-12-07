@@ -1,0 +1,9 @@
+postgresql://campus_accessibility_db_user_1:ORtPzAIlpw4likAlILzxCaKIXuf7LUme@dpg-dcbd8aek1f9s73a1s1ag-a.frankfurt-postgres.render.com/campus_accessibility_db
+
+dpg-dcbd8aek1f9s73a1s1ag-a.frankfurt-postgres.render.com - hostname
+
+ORtPzAIlpw4likAlILzxCaKIXuf7LUme - password
+
+campus_accessibility_db_user_1 - username
+
+https://campus-accessibility-explorer.onrender.com - website
