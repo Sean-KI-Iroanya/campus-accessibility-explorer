@@ -140,10 +140,10 @@ def nearby_facilities(request):
 
         features.append(feature)
 
-        return Response({
-            'type': 'FeatureCollection',
-            'features': features,
-        })
+    return Response({
+        'type': 'FeatureCollection',
+        'features': features,
+    })
 
 @api_view(["GET"])
 @renderer_classes([JSONRenderer])
