@@ -24,8 +24,21 @@ cloud_config.update(
 cloud_config["OPTIONS"]["sslmode"] = "require"
 connections.databases["render_import"] = cloud_config
 
-area_names = ["Demo Campus Area", "Grangegorman Demo Area, Tallaght Campus Area, Trinity College Dublin, DCU Glasnevin, UCD Belfield, Maynooth University"]
-excluded_facilities = ["Random Library"]
+area_names = [
+    "Demo Campus Area",
+    "Grangegorman Demo Area",
+    "Tallaght Campus Area",
+    "Trinity College Dublin",
+    "DCU Glasnevin",
+    "UCD Belfield",
+    "Maynooth University",
+]
+
+restaurant_names = [
+    "Main Restaurant",
+    "GM Hopkins International",
+    "Sasta By The River",
+]
 
 with transaction.atomic(using="render_import"):
     local_areas = CampusArea.objects.using("default").filter(name__in=area_names)
@@ -37,7 +50,9 @@ with transaction.atomic(using="render_import"):
         )
         area_ids[area.pk] = cloud_area.pk
 
-    local_facilities = Facility.objects.using("default").exclude(name__in=excluded_facilities)
+    local_facilities = Facility.objects.using("default").exclude(
+        name="Random Library",
+    )
     added = 0
     for facility in local_facilities:
         defaults = {}
@@ -51,7 +66,7 @@ with transaction.atomic(using="render_import"):
                 value = area_ids[value]
             defaults[field.attname] = value
 
-        _, created = Facility.objects.using("render_import").get_or_create(
+        _, created = Facility.objects.using("render_import").update_or_create(
             name=facility.name,
             category=facility.category,
             defaults=defaults,

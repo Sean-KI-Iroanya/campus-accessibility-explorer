@@ -13,7 +13,7 @@ from django.utils import timezone
 from .models import CrowdReport
 
 from uuid import uuid4
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
 from .models import PlaceRating
 
 from rest_framework.decorators import api_view, renderer_classes
@@ -63,6 +63,13 @@ def facility_list(request):
         'features': features,
     })
 
+def facilities_for_campus(area):
+    return Q(campus_area=area) | Q(
+        campus_area__isnull=True,
+        location__coveredby=area.boundary,
+    )
+
+
 @api_view(["GET"])
 @renderer_classes([JSONRenderer])
 def nearby_facilities(request):
@@ -90,7 +97,7 @@ def nearby_facilities(request):
         if area is None:
             return Response({"error": "Campus area not found."}, status=404)
 
-        facilities = facilities.filter(location__coveredby=area.boundary)
+        facilities = facilities.filter(facilities_for_campus(area))
 
     access = params.get("step_free_access")
     if access is not None:
@@ -159,10 +166,7 @@ def facilities_in_area(request, area_id):
             status=404,
         )
 
-    # Find facility points inside or on the boundary of the polygon.
-    facilities = Facility.objects.filter(
-        location__coveredby=area.boundary
-    )
+    facilities = Facility.objects.filter(facilities_for_campus(area))
 
     # Filter by category if provided in the query parameters.
     category = request.GET.get("category", "")
@@ -196,6 +200,9 @@ def facilities_in_area(request, area_id):
                 'category': facility.get_category_display(),
                 'step_free_access': facility.get_step_free_access_display(),
                 'description': facility.description,
+                'accessibility_notes': facility.accessibility_notes,
+                'accessibility_source': facility.accessibility_source,
+                'accessibility_checked_on': facility.accessibility_checked_on,
                 'library_type': facility.get_library_type_display(),
             },
         })
