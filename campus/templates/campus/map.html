@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Campus Accessibility Explorer</title>
+    <title>SearchPal - Campus Accessibility Explorer</title>
 
 <link
     rel="stylesheet"
@@ -258,6 +258,71 @@ button.search-action:hover { background: var(--gold-light); }
     #map { height: clamp(270px, 44dvh, 480px); }
     .view-map { display: inline-block; margin: 0 18px 14px; font-size: .84rem; }
 }
+
+.rating-stars {
+    position: relative;
+    display: inline-block;
+    color: #777;
+    font-size: 1.2em;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.rating-stars-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--rating-fill);
+    overflow: hidden;
+    color: #e5b94c;
+}
+
+#map .rating-stars-fill {
+    color: #8a5900;
+}
+
+.rating-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 4px 0;
+}
+
+#map .leaflet-popup-content .rating-picker button {
+    width: auto;
+    min-width: 32px;
+    min-height: 36px;
+    padding: 2px 6px;
+    font-size: 22px;
+    line-height: 1;
+    color: #8a5900;
+}
+
+#map .leaflet-popup-content .rating-picker button:focus-visible {
+    outline: 2px solid #8a5900;
+    outline-offset: 2px;
+}
+
+.rating-feedback {
+    margin: 4px 0;
+}
+
+#map .facility-popup .leaflet-popup-content {
+    max-height: 280px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 6px;
+}
+
+#map .facility-popup .facility-photo {
+    max-height: 110px;
+}
+
+@media (max-width: 760px) {
+    #map .facility-popup .leaflet-popup-content {
+        max-height: 160px;
+    }
+}
 </style>
 
 </head>
@@ -267,8 +332,8 @@ button.search-action:hover { background: var(--gold-light); }
     <header class="masthead">
         <div class="masthead-inner">
             <div>
-                <h1>Campus <span>Accessibility Explorer</span></h1>
-                <p>Demonstration data: locations and accessibility are not verified.</p>
+                <h1>SearchPal - <span>Campus Accessibility Explorer</span></h1>
+                <p>Find accessible facilities and study spaces on your campus.</p>
             </div>
             <div class="campus-picker">
                 <label for="area-select">Campus</label>
@@ -575,6 +640,139 @@ button.search-action:hover { background: var(--gold-light); }
 
     let latestMarkerLoad = 0;
 
+    function createRatingStars(average, count) {
+        const score = Math.max(0, Math.min(5, Number(average)));
+        const stars = document.createElement('span');
+        stars.className = 'rating-stars';
+        stars.setAttribute('role', 'img');
+        stars.setAttribute(
+            'aria-label',
+            `${score.toFixed(1)} out of 5 stars from ${count} ${count === 1 ? 'rating' : 'ratings'}`
+        );
+        stars.style.setProperty('--rating-fill', `${score / 5 * 100}%`);
+
+        const empty = document.createElement('span');
+        empty.setAttribute('aria-hidden', 'true');
+        empty.textContent = '☆☆☆☆☆';
+
+        const fill = document.createElement('span');
+        fill.className = 'rating-stars-fill';
+        fill.setAttribute('aria-hidden', 'true');
+        fill.textContent = '★★★★★';
+
+        stars.append(empty, fill);
+        return stars;
+    }
+
+    function addFacilityRating(popup, marker, facilityId) {
+        const ratingUrl = `/api/facilities/${encodeURIComponent(facilityId)}/ratings/`;
+
+        const summary = document.createElement('p');
+        summary.setAttribute('role', 'status');
+
+        const label = document.createElement('strong');
+        label.textContent = 'Rate this place';
+
+        const picker = document.createElement('div');
+        picker.className = 'rating-picker';
+        picker.setAttribute('role', 'group');
+        picker.setAttribute('aria-label', 'Rate this place');
+
+        const feedback = document.createElement('p');
+        feedback.className = 'rating-feedback';
+        feedback.setAttribute('role', 'status');
+
+        let saving = false;
+        let summaryRequest = 0;
+
+        function showAverage({ average, count }) {
+            summary.replaceChildren('Community rating: ');
+            summary.append(count > 0
+                ? createRatingStars(average, count)
+                : 'No ratings yet.');
+        }
+
+        async function loadRating() {
+            if (saving) return;
+            const requestId = ++summaryRequest;
+            summary.textContent = 'Loading rating…';
+
+            try {
+                const response = await fetch(ratingUrl, { cache: 'no-store' });
+                if (!response.ok) throw new Error('Rating request failed.');
+
+                const rating = await response.json();
+                if (requestId === summaryRequest) showAverage(rating);
+            } catch {
+                if (requestId === summaryRequest) {
+                    summary.textContent = 'Could not load the rating.';
+                }
+            }
+        }
+
+    const buttons = [];
+
+    for (let score = 1; score <= 5; score++) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = '☆';
+        button.setAttribute('aria-label', `Rate ${score} ${score === 1 ? 'star' : 'stars'}`);
+
+        button.addEventListener('click', async () => {
+            if (saving) return;
+            const token = document.querySelector('#crowd-csrf input')?.value;
+
+            if (!token) {
+                feedback.textContent = 'Refresh the page and try again.';
+                return;
+            }
+
+            saving = true;
+            ++summaryRequest;
+            feedback.textContent = 'Saving your rating…';
+
+            try {
+                const response = await fetch(ratingUrl, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': token },
+                    body: new URLSearchParams({ score: String(score) })
+                });
+                if (!response.ok) throw new Error('Rating could not be saved.');
+
+                showAverage(await response.json());
+                buttons.forEach((star, index) => {
+                    star.textContent = index < score ? '★' : '☆';
+                });
+                feedback.textContent = 'Your rating was saved.';
+            } catch {
+                feedback.textContent = 'Could not save your rating. Try again.';
+                void loadRatingAfterSave();
+            } finally {
+                saving = false;
+            }
+        });
+
+        buttons.push(button);
+        picker.append(button);
+    }
+
+    async function loadRatingAfterSave() {
+        // Wait for the save handler to release the request lock.
+        await Promise.resolve();
+        await loadRating();
+    }
+
+    marker.on('popupopen', loadRating);
+    popup.append(summary, label, picker, feedback);
+}
+
+    const facilityPopupOptions = {
+        className: 'facility-popup',
+        maxWidth: 250,
+        autoPan: true,
+        autoPanPadding: [16, 16]
+    };
+
     function refreshFacilities(fit = false, options = {}) {
     const loadId = ++latestMarkerLoad;
     const areaId = document.getElementById('area-select').value;
@@ -610,7 +808,8 @@ button.search-action:hover { background: var(--gold-light); }
                     const { lat, lng } = layer.getLatLng();
                     addDirectionLinks(popup, lat, lng);
                     addShareButton(popup, feature.properties.id);
-                    layer.bindPopup(popup);
+                    addFacilityRating(popup, layer, feature.properties.id);
+                    layer.bindPopup(popup, facilityPopupOptions);
                 }
             }).addTo(map);
 
@@ -670,7 +869,7 @@ button.search-action:hover { background: var(--gold-light); }
                 button.textContent += ` (${distance_metres} m)`;
             }
             if (rating_count > 0) {
-                button.textContent += ` · ${Number(average_rating).toFixed(1)}/5 (${rating_count})`;
+                button.append(' · ', createRatingStars(average_rating, rating_count));
             }
             button.addEventListener('click', () => openFacility(feature));
             item.append(button);
@@ -906,104 +1105,38 @@ button.search-action:hover { background: var(--gold-light); }
                 popup.append(button);
             }
 
-                const ratingUrl = `/api/facilities/${feature.properties.id}/ratings/`;
+                addFacilityRating(popup, marker, feature.properties.id);
 
-                const ratingSummary = document.createElement('p');
-                ratingSummary.setAttribute('role', 'status');
-
-                const ratingLabel = document.createElement('label');
-                ratingLabel.textContent = 'Your rating ';
-
-                const ratingSelect = document.createElement('select');
-
-                for (let stars = 1; stars <= 5; stars++) {
-                    ratingSelect.add(new Option(`${stars} / 5`, String(stars)));
-                }
-                ratingSelect.value = '5';
-                ratingLabel.append(ratingSelect);
-
-                const saveRating = document.createElement('button');
-                saveRating.type = 'button';
-                saveRating.textContent = 'Save rating';
-
-                async function updateRating(options, pendingMessage, errorMessage) {
-                    saveRating.disabled = true;
-                    ratingSummary.textContent = pendingMessage;
-
-                    try {
-                        const response = await fetch(ratingUrl, options);
-                        if (!response.ok) throw new Error('Rating request failed.');
-
-                        const { average, count } = await response.json();
-                        ratingSummary.textContent = count
-                            ? `${average.toFixed(1)} / 5 from ${count} ${count === 1 ? 'rating' : 'ratings'}`
-                            : 'No ratings yet.';
-                    } catch (error) {
-                        ratingSummary.textContent = errorMessage;
-                        console.error(error);
-                    } finally {
-                        saveRating.disabled = false;
-                    }
-                }
-
-                marker.on('popupopen', () => {
-                    updateRating(
-                        { cache: 'no-store' },
-                        'Loading ratings…',
-                        'Could not load ratings.'
-                    );
-                });
-
-                saveRating.addEventListener('click', () => {
-                    const token = document.querySelector('#crowd-csrf input').value;
-
-                    updateRating(
-                        {
-                            method: 'POST',
-                            headers: { 'X-CSRFToken': token },
-                            body: new URLSearchParams({ score: ratingSelect.value })
-                        },
-                        'Saving your rating…',
-                        'Could not save your rating. Try again.'
-                    );
-                });
-
-                popup.append(ratingSummary, ratingLabel, saveRating);
-
-                marker.bindPopup(popup);
+                marker.bindPopup(popup, facilityPopupOptions);
             }
         }).addTo(map);
         let latestFacilitySearch = 0;
+
         document.getElementById('facility-search').addEventListener('submit', async (event) => {
             event.preventDefault();
+
             const searchId = ++latestFacilitySearch;
-            const areaId = document.getElementById('area-select').value;
             const status = document.getElementById('area-status');
-            areaResults.replaceChildren();
-
-            if (!areaId) {
-                status.textContent = 'Choose a campus first.';
-                return;
-            }
-
             const category = document.getElementById('nearby-category').value;
             const q = document.getElementById('destination-query').value.trim();
             const params = new URLSearchParams({ category, q });
-            status.textContent = 'Searching for facilities…';
+
+            areaResults.replaceChildren();
+            status.textContent = 'Searching across all campuses…';
 
             try {
-                const response = await fetch(
-                    `/api/areas/${encodeURIComponent(areaId)}/facilities/?${params}`
-                );
+                const response = await fetch(`/api/facilities/?${params}`);
                 if (!response.ok) throw new Error('Facility search failed.');
-                const { area, features } = await response.json();
+
+                const { features } = await response.json();
                 if (searchId !== latestFacilitySearch) return;
 
                 status.textContent = features.length
-                    ? `Found ${features.length} in ${area}.`
-                    : `No facilities match this search in ${area}.`;
+                    ? `Found ${features.length} ${features.length === 1 ? 'facility' : 'facilities'}.`
+                    : 'No facilities match this search.';
+
                 renderSearchResults(areaResults, features);
-            } catch (error) {
+            } catch {
                 if (searchId === latestFacilitySearch) {
                     status.textContent = 'Could not search for facilities. Please try again.';
                 }
@@ -1012,10 +1145,7 @@ button.search-action:hover { background: var(--gold-light); }
 
         document.getElementById('area-select').addEventListener('change', () => {
             latestStudySearch += 1;
-            latestFacilitySearch += 1;
-            areaResults.replaceChildren();
             document.getElementById('nearby-results').replaceChildren();
-            document.getElementById('area-status').textContent = '';
             document.getElementById('search-status').textContent = '';
             selectedDestinationLayer.clearLayers();
             if (facilitiesLayer) {

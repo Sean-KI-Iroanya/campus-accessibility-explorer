@@ -30,6 +30,7 @@ class Facility(models.Model):
         default="",
     )   
     description = models.TextField(blank=True)
+    photo_url = models.URLField(max_length=1000, blank=True)
     location = models.PointField(srid=4326)
     accessibility_notes = models.TextField(blank=True)
     accessibility_source = models.CharField(max_length=200, blank=True)

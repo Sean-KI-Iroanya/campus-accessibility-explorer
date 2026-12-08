@@ -31,11 +31,21 @@ def map_page(request):
 @api_view(["GET"])
 @renderer_classes([JSONRenderer])
 def facility_list(request):
+    
     facilities = Facility.objects.all()
+    category = request.GET.get("category", "").strip()
     name_query = request.GET.get("q", "").strip()
-    if name_query:
-        facilities = facilities.filter(name__icontains=name_query).order_by("name", "pk")
 
+    if category:
+        if category not in dict(Facility.CATEGORY_CHOICES):
+            return JsonResponse({"error": "Choose a valid facility category."}, status=400)
+        facilities = facilities.filter(category=category)
+
+    if name_query:
+        facilities = facilities.filter(name__icontains=name_query)
+
+    if category or name_query:
+        facilities = facilities.order_by("name", "pk")
     features = []
 
     for facility in facilities:
@@ -55,6 +65,7 @@ def facility_list(request):
                 'accessibility_notes': facility.accessibility_notes,
                 'accessibility_source': facility.accessibility_source,
                 'accessibility_checked_on': facility.accessibility_checked_on,
+                'photo_url': facility.photo_url,
             },
         })
 
@@ -141,6 +152,7 @@ def nearby_facilities(request):
                 'accessibility_notes': facility.accessibility_notes,
                 'accessibility_source': facility.accessibility_source,
                 'accessibility_checked_on': facility.accessibility_checked_on,
+                'photo_url': facility.photo_url,
             },
         }
 
@@ -204,6 +216,7 @@ def facilities_in_area(request, area_id):
                 'accessibility_source': facility.accessibility_source,
                 'accessibility_checked_on': facility.accessibility_checked_on,
                 'library_type': facility.get_library_type_display(),
+                'photo_url': facility.photo_url,
             },
         })
 
