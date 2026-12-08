@@ -516,7 +516,43 @@ button.search-action:hover { background: var(--gold-light); }
         popup.append(photo);
     }
 
+    // Add a button to copy a link to the facility's popup.
+    function addShareButton(popup, facilityId) {
+        const link = new URL(window.location.pathname, window.location.origin);
+        link.searchParams.set('place', facilityId);
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Copy place link';
+
+        const status = document.createElement('p');
+        status.setAttribute('role', 'status');
+
+        const manualCopy = document.createElement('input');
+        manualCopy.type = 'text';
+        manualCopy.readOnly = true;
+        manualCopy.hidden = true;
+        manualCopy.value = link.href;
+        manualCopy.setAttribute('aria-label', 'Place link');
+
+        button.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(link.href);
+                manualCopy.hidden = true;
+                status.textContent = 'Link copied.';
+            } catch {
+                manualCopy.hidden = false;
+                manualCopy.focus();
+                manualCopy.select();
+                status.textContent = 'Press Ctrl+C or Command+C to copy the link.';
+            }
+        });
+
+        popup.append(button, status, manualCopy);
+    }
+
     function addDirectionLinks(popup, latitude, longitude) {
+        
         const travelModes = [
             ['walking', 'Walking directions'],
             ['transit', 'Public transport directions'],
@@ -553,7 +589,7 @@ button.search-action:hover { background: var(--gold-light); }
             return response.json();
         })
         .then(data => {
-            if (loadId !== latestMarkerLoad) return;
+            if (loadId !== latestMarkerLoad) return data;
             if (facilitiesLayer) map.removeLayer(facilitiesLayer);
             facilitiesLayer = L.geoJSON(data, {
                 onEachFeature: (feature, layer) => {
@@ -573,6 +609,7 @@ button.search-action:hover { background: var(--gold-light); }
                     popup.append(name, category, access, description);
                     const { lat, lng } = layer.getLatLng();
                     addDirectionLinks(popup, lat, lng);
+                    addShareButton(popup, feature.properties.id);
                     layer.bindPopup(popup);
                 }
             }).addTo(map);
@@ -583,6 +620,7 @@ button.search-action:hover { background: var(--gold-light); }
                     maxZoom: 16
                 });
             }
+            return data;
         });
     }
     let searchCircle = null;
@@ -793,6 +831,7 @@ button.search-action:hover { background: var(--gold-light); }
 
                 const { lat, lng } = marker.getLatLng();
                 addDirectionLinks(popup, lat, lng);
+                addShareButton(popup, feature.properties.id);
 
                 const crowdStatus = document.createElement('p');
                 crowdStatus.setAttribute('role', 'status');
@@ -1162,6 +1201,22 @@ button.search-action:hover { background: var(--gold-light); }
 
             mapPanel.setAttribute('aria-busy', 'false');
             mapLoading.hidden = true;
+
+            const placeId = new URLSearchParams(window.location.search).get('place');
+
+            if (placeId !== null) {
+                const { features } = results[1].value;
+                const facility = features.find(
+                    feature => String(feature.properties.id) === placeId
+                );
+
+                if (facility) {
+                    openFacility(facility);
+                } else {
+                    mapLoading.hidden = false;
+                    showMapLoadError('This place is no longer available.');
+                }
+            }
         });
 
         loadFacilityOptions().catch(error => {
