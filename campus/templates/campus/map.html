@@ -750,8 +750,10 @@
                 areaResults.replaceChildren();
                 selectedDestinationLayer.clearLayers();
 
-                if (!areaId) {
-                    status.textContent = 'Please choose a campus area.';
+                const query = document.getElementById('destination-query').value.trim();
+
+                if (!query && !areaId) {
+                    status.textContent = 'Enter a destination name or choose a campus area.';
                     return;
                 }
 
@@ -759,11 +761,12 @@
 
                 try {
                     const category = document.getElementById('nearby-category').value;
-                    const query = document.getElementById('destination-query').value.trim();
-                    const params = new URLSearchParams({ category, q: query });
-                    const response = await fetch(
-                        `/api/areas/${encodeURIComponent(areaId)}/facilities/?${params}`
-                    );
+
+                    const endpoint = query
+                        ? `/api/facilities/?${new URLSearchParams({ q: query })}`
+                        : `/api/areas/${encodeURIComponent(areaId)}/facilities/?${new URLSearchParams({ category })}`;
+
+                    const response = await fetch(endpoint);
                     if (!response.ok) {
                         throw new Error('Area search failed.');
                     }
@@ -851,10 +854,16 @@
 
                     const count = data.features.length;
 
-                    status.textContent = count
-                        ? `Found ${count} path(s) intersecting ${data.area}.`
-                        : `No paths found intersecting ${data.area}.`;
+                    if (count === 0) {
+                        status.textContent = query
+                            ? `No saved destinations match “${query}”.`
+                            : `No facilities found in ${data.area}.`;
+                        return;
+                    }
 
+                    status.textContent = query
+                        ? `Found ${count} matching ${count === 1 ? 'destination' : 'destinations'}.`
+                        : `Found ${count} in ${data.area}.`;
                     if (count > 0) {
                         map.fitBounds(pathResultsLayer.getBounds(), { padding: [20, 20] });
                     }

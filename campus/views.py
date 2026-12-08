@@ -32,6 +32,9 @@ def map_page(request):
 @renderer_classes([JSONRenderer])
 def facility_list(request):
     facilities = Facility.objects.all()
+    name_query = request.GET.get("q", "").strip()
+    if name_query:
+        facilities = facilities.filter(name__icontains=name_query).order_by("name", "pk")
 
     features = []
 
