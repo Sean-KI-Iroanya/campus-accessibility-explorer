@@ -232,6 +232,29 @@
         }).addTo(map);
 
         let facilitiesLayer = null;
+
+
+        function addDirectionLinks(popup, latitude, longitude) {
+            const travelModes = [
+                ['walking', 'Walking directions'],
+                ['transit', 'Public transport directions'],
+            ];
+
+            for (const [mode, label] of travelModes) {
+                const url = new URL('https://www.google.com/maps/dir/');
+                url.searchParams.set('api', '1');
+                url.searchParams.set('destination', `${latitude},${longitude}`);
+                url.searchParams.set('travelmode', mode);
+
+                const link = document.createElement('a');
+                link.href = url.toString();
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = label;
+                popup.append(document.createElement('br'), link);
+            }
+        }
+
         function refreshFacilities(fit = false) {
         return fetch('/api/facilities/')
             .then(response => {
@@ -257,6 +280,8 @@
                         const access = document.createElement('div');
                         access.textContent = `Step-free access: ${feature.properties.step_free_access ?? 'Unknown'}`;
                         popup.append(name, category, access, description);
+                        const { lat, lng } = layer.getLatLng();
+                        addDirectionLinks(popup, lat, lng);
                         layer.bindPopup(popup);
                     }
                 }).addTo(map);
@@ -421,6 +446,7 @@
                             popup.append(notesLine);
                         }
 
+                        addDirectionLinks(popup, latitude, longitude);
                         map.setView(position, Math.max(map.getZoom(), 16), { animate: false });
                         L.popup().setLatLng(position).setContent(popup).openOn(map);
                     });
@@ -576,24 +602,7 @@
                     popup.append(access);
 
                     const { lat, lng } = marker.getLatLng();
-                    const travelModes = [
-                        ['walking', 'Walking directions'],
-                        ['transit', 'Public transport directions']
-                    ];
-
-                    for (const [mode, label] of travelModes) {
-                        const url = new URL('https://www.google.com/maps/dir/');
-                        url.searchParams.set('api', '1');
-                        url.searchParams.set('destination', `${lat},${lng}`);
-                        url.searchParams.set('travelmode', mode);
-
-                        const link = document.createElement('a');
-                        link.href = url.toString();
-                        link.target = '_blank';
-                        link.rel = 'noopener noreferrer';
-                        link.textContent = label;
-                        popup.append(document.createElement('br'), link);
-                    }
+                    addDirectionLinks(popup, lat, lng);
 
                     const crowdStatus = document.createElement('p');
                     crowdStatus.setAttribute('role', 'status');
