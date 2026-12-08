@@ -379,6 +379,18 @@ button.search-action:hover { background: var(--gold-light); }
             </select>
             <label for="destination-query">Destination name (optional)</label>
             <input type="search" id="destination-query" placeholder="e.g. Sasta">
+            <label for="facility-origin">Search from</label>
+            <select id="facility-origin">
+                <option value="all">Across all campuses</option>
+                <option value="location">My location</option>
+                <option value="eircode">Demo Eircode</option>
+            </select>
+
+            <div id="facility-eircode-field" hidden>
+                <label for="facility-eircode">Demo Eircode</label>
+                <input id="facility-eircode" type="text" placeholder="D24 FKT9">
+                <small>Try D24 FKT9 or D24 TNP8.</small>
+            </div>
             <button type="submit" class="search-action">Find facilities</button>
             <p id="area-status" role="status"></p>
             <ul id="area-results" class="result-list" aria-label="Facility search results"></ul>
@@ -422,6 +434,8 @@ button.search-action:hover { background: var(--gold-light); }
                     <option value="top_rated">Top-rated</option>
                 </select>
             </details>
+            <label for="study-query">Study place name (optional)</label>
+            <input type="search" id="study-query" placeholder="e.g. Tallaght Library">
             <button type="submit" class="search-action">Find study spaces</button>
             <p id="search-status" role="status"></p>
             <ul id="nearby-results" class="result-list" aria-label="Study space results"></ul>
@@ -926,6 +940,8 @@ button.search-action:hover { background: var(--gold-light); }
                 area_id: areaId,
                 category: 'library',
             });
+            const q = document.getElementById('study-query').value.trim();
+            if (q) params.set('q', q);
             if (libraryType) params.set('library_type', libraryType);
             if (access) params.set('step_free_access', access);
 
@@ -1111,40 +1127,111 @@ button.search-action:hover { background: var(--gold-light); }
             }
         }).addTo(map);
         let latestFacilitySearch = 0;
+        let facilitySearchUsesCampus = false;
+
+        const facilityOrigin = document.getElementById('facility-origin');
+        const facilityEircodeField = document.getElementById('facility-eircode-field');
+        const facilityEircode = document.getElementById('facility-eircode');
+        const campusSelect = document.getElementById('area-select');
+        const facilitySearchStatus = document.getElementById('area-status');
+
+        facilityOrigin.addEventListener('change', () => {
+            const usesEircode = facilityOrigin.value === 'eircode';
+            facilityEircodeField.hidden = !usesEircode;
+            facilityEircode.required = usesEircode;
+        });
 
         document.getElementById('facility-search').addEventListener('submit', async (event) => {
             event.preventDefault();
 
             const searchId = ++latestFacilitySearch;
-            const status = document.getElementById('area-status');
+            const origin = facilityOrigin.value;
+            const areaId = campusSelect.value;
+            const campusName = campusSelect.selectedOptions[0]?.textContent.trim();
             const category = document.getElementById('nearby-category').value;
             const q = document.getElementById('destination-query').value.trim();
             const params = new URLSearchParams({ category, q });
 
+            facilitySearchUsesCampus = origin !== 'all';
             areaResults.replaceChildren();
-            status.textContent = 'Searching across all campuses…';
+
+            if (facilitySearchUsesCampus && !areaId) {
+                facilitySearchStatus.textContent = 'Choose a campus for nearby search.';
+                return;
+            }
 
             try {
-                const response = await fetch(`/api/facilities/?${params}`);
-                if (!response.ok) throw new Error('Facility search failed.');
+                let endpoint = '/api/facilities/';
 
-                const { features } = await response.json();
+                if (origin === 'location' || origin === 'eircode') {
+                    let position;
+
+                    if (origin === 'location') {
+                        facilitySearchStatus.textContent = 'Getting your location…';
+                        position = await getStudyPosition();
+                    } else {
+                        const eircode = facilityEircode.value.trim();
+                        if (!eircode) throw new Error('Enter a demo Eircode.');
+
+                        facilitySearchStatus.textContent = 'Looking up Eircode…';
+                        const lookup = new URLSearchParams({ eircode });
+                        const response = await fetch(`/api/demo-eircode/?${lookup}`);
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            throw new Error(data.error || 'Could not look up that Eircode.');
+                        }
+
+                        position = { lat: data.lat, lng: data.lon };
+                    }
+
+                    if (searchId !== latestFacilitySearch) return;
+
+                    endpoint = '/api/facilities/nearby/';
+                    params.set('area_id', areaId);
+                    params.set('lat', position.lat);
+                    params.set('lon', position.lng);
+                    params.set('radius', '5000');
+                    params.set('sort', 'distance');
+                }
+
+                facilitySearchStatus.textContent = 'Searching for facilities…';
+                const response = await fetch(`${endpoint}?${params}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Facility search failed.');
+                }
                 if (searchId !== latestFacilitySearch) return;
 
-                status.textContent = features.length
-                    ? `Found ${features.length} ${features.length === 1 ? 'facility' : 'facilities'}.`
-                    : 'No facilities match this search.';
+                if (data.features.length) {
+                    const count = data.features.length;
+                    const label = count === 1 ? 'facility' : 'facilities';
+                    const scope = origin === 'all' ? '' : ` for ${campusName}`;
+                    facilitySearchStatus.textContent = `Found ${count} ${label}${scope}.`;
+                } else {
+                    facilitySearchStatus.textContent = origin === 'all'
+                        ? 'No facilities match this search.'
+                        : `No matching facilities for ${campusName} within 5 km of your starting point.`;
+                }
 
-                renderSearchResults(areaResults, features);
-            } catch {
+                renderSearchResults(areaResults, data.features);
+            } catch (error) {
                 if (searchId === latestFacilitySearch) {
-                    status.textContent = 'Could not search for facilities. Please try again.';
+                    facilitySearchStatus.textContent = error.message || 'Could not search for facilities.';
                 }
             }
         });
 
         document.getElementById('area-select').addEventListener('change', () => {
+            if (facilitySearchUsesCampus) {
+                latestFacilitySearch += 1;
+                areaResults.replaceChildren();
+                facilitySearchStatus.textContent = '';
+            }
+
             latestStudySearch += 1;
+    // Keep the rest of your existing handler here.
             document.getElementById('nearby-results').replaceChildren();
             document.getElementById('search-status').textContent = '';
             selectedDestinationLayer.clearLayers();

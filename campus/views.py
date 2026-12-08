@@ -102,6 +102,10 @@ def nearby_facilities(request):
     if category:
         facilities = facilities.filter(category=category)
 
+    name_query = request.query_params.get("q", "").strip()
+    if name_query:
+        facilities = facilities.filter(name__icontains=name_query)
+
     area_id = params.get("area_id")
     if area_id is not None:
         area = CampusArea.objects.filter(pk=area_id).first()
