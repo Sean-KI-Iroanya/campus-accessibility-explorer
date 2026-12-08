@@ -28,6 +28,7 @@ class Command(BaseCommand):
             srid=4326,
         )
 
+        # Create or update the Grangegorman demo area
         CampusArea.objects.update_or_create(
             name="Grangegorman Demo Area",
             defaults={
@@ -41,6 +42,7 @@ class Command(BaseCommand):
             ("Grangegorman Demo Lift", "lift", -6.2780, 53.3550),
             ("Grangegorman Demo Toilet", "toilet", -6.2775, 53.3560),
             ("Grangegorman Demo Parking", "parking", -6.2800, 53.3545),
+            ("Grangegorman Demo Library", "library", -6.2790, 53.3540),
         ]
 
         for name, category, longitude, latitude in facilities:
@@ -58,9 +60,11 @@ class Command(BaseCommand):
             defaults={
                 "description": DISCLAIMER,
                 "route": LineString(
-                    (-6.2785, 53.3540),
-                    (-6.2780, 53.3550),
-                    (-6.2775, 53.3560),
+                    (-6.277657, 53.356071),
+                    (-6.277742, 53.355904),
+                    (-6.278172, 53.355418),
+                    (-6.278322, 53.354982),
+                    (-6.278547, 53.354445),
                     srid=4326,
                 ),
             },

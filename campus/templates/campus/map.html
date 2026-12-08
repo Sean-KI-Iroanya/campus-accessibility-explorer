@@ -1,69 +1,479 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Campus Accessibility Explorer</title>
+    <title>SearchPal - Campus Accessibility Explorer</title>
+    {% load static %}
+    <link rel="manifest" href="{% url 'pwa_asset' 'manifest.webmanifest' %}">
+    <meta name="theme-color" content="#111111">
 
-    <link
-        rel="stylesheet"
-        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    >
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+>
 
-    <style>
 
-    :root { color-scheme: light; --ink:#102f3b; --muted:#4c6670; --teal:#12685e; --line:#dbe7e5; }
-    * { box-sizing:border-box; }
-    body { margin:0; background:#f2f6f4; color:var(--ink); font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; }
-    header { background:#102f3b; color:white; padding:20px clamp(18px,3vw,40px); border-bottom:4px solid #d3af68; }
-    header h1 { font-size:clamp(1.45rem,2.4vw,2rem); letter-spacing:-.035em; margin:0; }
-    header p { color:#e0efeb; font-size:.9rem; margin:.3rem 0 0; }
-    main { display:grid; grid-template-columns:minmax(290px,370px) minmax(0,1fr); gap:18px; padding:18px clamp(12px,2vw,28px) 28px; align-items:start; max-width:1900px; margin:auto; }
-    main > section { min-width:0; padding:22px !important; background:white; border:1px solid var(--line); border-radius:14px; box-shadow:0 8px 28px #133b3510; }
-    h2 { font-size:1.2rem; line-height:1.3; letter-spacing:-.02em; margin:0 0 .75rem; }
-    p { overflow-wrap:anywhere; }
-    section p { color:var(--muted); font-size:.9rem; }
-    a { color:#095f60; text-underline-offset:3px; }
-    label { display:block; margin:15px 0 6px; font-size:.86rem; font-weight:700; }
-    input,select,textarea,button { font:inherit; }
-    input,select,textarea { display:block; width:100%; min-width:0; min-height:46px; padding:10px 12px; border:1px solid #a8c1be; border-radius:8px; background:white; color:var(--ink); }
-    textarea { min-height:82px; resize:vertical; }
-    button { display:block; width:100%; min-height:46px; margin-top:10px; padding:10px 14px; color:white; background:var(--teal); border:1px solid var(--teal); border-radius:8px; font-weight:700; cursor:pointer; }
-    button:hover { background:#0d5049; }
-    #paths-search { color:#14564e; background:#f5faf8; }
-    #paths-search:hover { background:#e6f1ed; }
-    #delete-facility { background:white; color:#9d2c2c; border-color:#c75b5b; }
-    #delete-facility:hover { background:#fff3f3; }
-    :is(input,select,textarea,button,a,summary):focus-visible { outline:3px solid #c98207; outline-offset:3px; }
-    section br { display:none; }
-    [role="status"]:not(:empty) { padding:10px 12px; background:#eaf5f1; border-left:3px solid var(--teal); border-radius:4px; color:#173f3a; }
-    #map { width:100%; height:calc(100dvh - 145px); min-height:480px; border:1px solid #b8cfca; border-radius:14px; position:sticky; top:16px; overflow:hidden; }
-    .skip-link { position:absolute; left:12px; top:-100px; z-index:2000; padding:12px; background:white; }
-    .skip-link:focus { top:8px; }
-    details.manage { margin-top:22px; padding-top:18px; border-top:1px solid var(--line); }
-    details.manage summary { cursor:pointer; font-size:1.08rem; font-weight:750; padding:8px 0; }
-    .section-kicker { color:#12685e; text-transform:uppercase; letter-spacing:.11em; font-size:.71rem; font-weight:800; margin:0 0 8px; }
-    @media(max-width:760px) { header { padding:17px 16px; } main { grid-template-columns:minmax(0,1fr); gap:12px; padding:12px; } #map { grid-row:1; position:relative; top:auto; height:48dvh; min-height:300px; } main > section { padding:18px !important; } input,select,textarea { font-size:16px; } }
-    </style>
+<style>
+:root {
+    color-scheme: dark;
+    --canvas: #111111;
+    --panel: #1b1b1b;
+    --field: #252525;
+    --line: #44433f;
+    --ink: #fbfaf6;
+    --muted: #c4c0b7;
+    --gold: #efc46e;
+    --gold-light: #ffda91;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--canvas); color: var(--ink); line-height: 1.5; }
+[tabindex="-1"]:focus-visible,
+:is(input, select, textarea, button, a, summary):focus-visible {
+    outline: 2px solid var(--gold-light);
+    outline-offset: 3px;
+}
+
+.skip-link {
+    position: fixed;
+    inset: 12px auto auto 12px;
+    z-index: 2200;
+    padding: 10px 14px;
+    transform: translateY(-160%);
+    background: var(--gold);
+    color: #141414;
+}
+.skip-link:focus { transform: none; }
+
+.masthead {
+    border-top: 3px solid var(--gold);
+    border-bottom: 1px solid var(--line);
+    background: #080808;
+}
+.masthead-inner {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 24px;
+    max-width: 1620px;
+    margin: auto;
+    padding: 22px clamp(16px, 3vw, 46px);
+}
+.masthead h1 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.7rem, 3.2vw, 3rem);
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -.025em;
+}
+.masthead h1 span { color: var(--gold); }
+.masthead p { margin: 8px 0 0; color: var(--muted); font-size: .83rem; }
+.campus-picker { flex: 0 1 270px; min-width: 220px; }
+.campus-picker label { margin-top: 0; color: var(--gold); }
+
+main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(310px, 360px);
+    gap: 16px;
+    align-items: start;
+    max-width: 1620px;
+    margin: auto;
+    padding: 16px clamp(16px, 3vw, 46px) 28px;
+}
+.map-panel {
+    position: sticky;
+    top: 16px;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+}
+#map { width: 100%; height: clamp(500px, calc(100dvh - 150px), 900px); }
+
+#facility-controls {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+}
+.console-heading {
+    margin: 0;
+    padding: 16px 18px 12px;
+    font-size: 1rem;
+    font-weight: 650;
+}
+.search-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 0;
+    border-block: 1px solid var(--line);
+    background: #141414;
+}
+.search-tabs button {
+    min-height: 44px;
+    padding: 9px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    color: var(--muted);
+    background: transparent;
+}
+.search-tabs button + button { border-left: 1px solid var(--line); }
+.search-tabs button:hover { background: #272727; }
+.search-tabs button[aria-selected="true"] {
+    border-bottom-color: var(--gold);
+    background: #302719;
+    color: var(--gold-light);
+}
+.search-tabs button:focus-visible { outline-offset: -4px; }
+
+.search-panel, .manage { padding: 16px 18px; }
+.search-panel h3 { margin: 0 0 10px; font-size: 1.18rem; font-weight: 650; }
+.search-panel label:first-of-type { margin-top: 0; }
+.study-options { margin-top: 16px; }
+.study-options > summary, .manage > summary { cursor: pointer; color: var(--muted); }
+.manage { border-top: 1px solid var(--line); background: #161616; }
+.manage[open] > summary, .study-options[open] > summary { color: var(--ink); }
+.manage p { color: var(--muted); font-size: .88rem; }
+.manage br { display: none; }
+
+label { display: block; margin: 14px 0 5px; font-weight: 650; font-size: .85rem; }
+small, p { overflow-wrap: anywhere; }
+small { color: var(--muted); }
+a { color: var(--gold-light); text-underline-offset: 3px; }
+input, select, textarea, button { font: inherit; }
+input, select, textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid #68655f;
+    border-radius: 6px;
+    background: var(--field);
+    color: var(--ink);
+}
+input::placeholder { color: #b7b3aa; }
+textarea { min-height: 84px; resize: vertical; }
+button {
+    display: block;
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 11px;
+    border: 1px solid #68655f;
+    border-radius: 6px;
+    background: var(--field);
+    color: var(--ink);
+    font-weight: 650;
+    cursor: pointer;
+}
+button:hover { background: #353535; }
+button:disabled { opacity: .65; cursor: default; }
+button.search-action {
+    min-height: 46px;
+    margin-top: 16px;
+    border-color: var(--gold);
+    background: var(--gold);
+    color: #16130e;
+}
+button.search-action:hover { background: var(--gold-light); }
+.manage button { margin-top: 10px; }
+#delete-facility { color: #ffd1d1; border-color: #9c6666; }
+
+[role="status"]:empty { margin: 0; }
+.search-panel [role="status"]:not(:empty), #facility-status:not(:empty) {
+    margin: 14px 0 0;
+    padding: 8px 10px;
+    border-left: 2px solid var(--gold);
+    background: #24211a;
+    color: var(--ink);
+    font-size: .88rem;
+}
+.result-list { margin: 0; padding: 0; list-style: none; }
+.result-list button { margin-top: 8px; text-align: left; }
+.view-map { display: none; }
+
+#map-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 11px;
+    padding: 20px;
+    background: #141414f5;
+    color: var(--ink);
+    text-align: center;
+}
+#map-loading.is-error {
+    inset: auto 12px 12px;
+    border: 1px solid #a68d62;
+    border-radius: 8px;
+    background: #261e14;
+    pointer-events: none;
+}
+.map-spinner {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    border: 2px solid #5a4a2d;
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: map-spin .85s linear infinite;
+}
+.is-error .map-spinner { display: none; }
+
+#map .leaflet-popup { color-scheme: light; }
+#map .leaflet-popup-content-wrapper,
+#map .leaflet-popup-tip { background: #fffdf8; color: #181818; }
+#map .leaflet-popup-content a { color: #684908; }
+#map .leaflet-popup-content :is(button, select, input) {
+    margin-top: 6px;
+    border-color: #9b9383;
+    background: #fffdf8;
+    color: #181818;
+}
+#map .leaflet-popup-content button:hover { background: #f3ead4; }
+.facility-photo {
+    display: block;
+    width: 100%;
+    max-height: 160px;
+    object-fit: cover;
+    border-radius: 6px;
+    margin-bottom: 8px;
+}
+
+@keyframes map-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .map-spinner { animation: none; } }
+
+@media (max-width: 760px) {
+    .masthead-inner { display: grid; gap: 14px; padding-block: 16px; }
+    .campus-picker { min-width: 0; }
+    main { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .map-panel { position: relative; top: auto; }
+    #map { height: clamp(270px, 44dvh, 480px); }
+    .view-map { display: inline-block; margin: 0 18px 14px; font-size: .84rem; }
+}
+
+.rating-stars {
+    position: relative;
+    display: inline-block;
+    color: #777;
+    font-size: 1.2em;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.rating-stars-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--rating-fill);
+    overflow: hidden;
+    color: #e5b94c;
+}
+
+#map .rating-stars-fill {
+    color: #8a5900;
+}
+
+.rating-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 4px 0;
+}
+
+#map .leaflet-popup-content .rating-picker button {
+    width: auto;
+    min-width: 32px;
+    min-height: 36px;
+    padding: 2px 6px;
+    font-size: 22px;
+    line-height: 1;
+    color: #8a5900;
+}
+
+#map .leaflet-popup-content .rating-picker button:focus-visible {
+    outline: 2px solid #8a5900;
+    outline-offset: 2px;
+}
+
+.rating-feedback {
+    margin: 4px 0;
+}
+
+#map .facility-popup .leaflet-popup-content {
+    max-height: 280px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 6px;
+}
+
+#map .facility-popup .facility-photo {
+    max-height: 110px;
+}
+
+@media (max-width: 760px) {
+    #map .facility-popup .leaflet-popup-content {
+        max-height: 160px;
+    }
+}
+</style>
+
 </head>
 
 <body>
     <a class="skip-link" href="#facility-controls">Skip to search and facilities</a>
-    <header>
-        <h1>Campus Accessibility Explorer</h1>
-        <p>Demonstration data: locations and accessibility are not verified.</p>
+    <header class="masthead">
+        <div class="masthead-inner">
+            <div>
+                <h1>SearchPal - <span>Campus Accessibility Explorer</span></h1>
+                <p>Find accessible facilities and study spaces on your campus.</p>
+            </div>
+            <div class="campus-picker">
+                <label for="area-select">Campus</label>
+                <select id="area-select">
+                    <option value="">Choose a campus</option>
+                </select>
+            </div>
+        </div>
     </header>
 
-    <main>
-        <section id="facility-controls" aria-label="Search and manage facilities" style="padding: 1rem;">
-            <p class="section-kicker">Campus map</p>
-            <h2>Explore the campus</h2>
-            <label for="radius">Search radius in metres:</label>
-            <input id="radius" type="number" value="5000" min="1" max="50000">
+<main>
+    <div class="map-panel" id="map-panel" tabindex="-1" aria-busy="true">
+        <div id="map" aria-label="Map showing campus facilities"></div>
+        <div id="map-loading" class="map-loading" role="status">
+            <span class="map-spinner" aria-hidden="true"></span>
+            <span id="map-loading-message">Loading campus data…</span>
+        </div>
+    </div>
 
-            <label for="nearby-category">Facility type:</label>
+    <section id="facility-controls" aria-labelledby="console-heading" tabindex="-1">
+        <h2 class="console-heading" id="console-heading">Explore your campus</h2>
+        <div class="search-tabs" role="tablist" aria-label="Search type">
+            <button type="button" id="facilities-tab" role="tab"
+                aria-selected="true" aria-controls="facilities-panel">Facilities</button>
+            <button type="button" id="study-tab" role="tab" tabindex="-1"
+                aria-selected="false" aria-controls="study-panel">Study spaces</button>
+        </div>
+        <div id="facilities-panel" role="tabpanel" aria-labelledby="facilities-tab">
+        <form id="facility-search" class="search-panel" aria-labelledby="facility-heading">
+            <h3 id="facility-heading">Facilities</h3>
+            <label for="nearby-category">Facility type</label>
             <select id="nearby-category">
-                <option value="">All facilities</option>
+            <option value="">All facilities</option>
+            <option value="entrance">Accessible entrance</option>
+            <option value="lift">Lift</option>
+            <option value="toilet">Accessible toilet</option>
+            <option value="parking">Accessible parking</option>
+            <option value="library">Library</option>
+            <option value="gym">Gym</option>
+            <option value="social">Social gathering</option>
+            <option value="restaurant">Restaurant</option>
+            <option value="other">Other</option>
+            </select>
+            <label for="destination-query">Destination name (optional)</label>
+            <input type="search" id="destination-query" placeholder="e.g. Sasta">
+            <label for="facility-origin">Search from</label>
+            <select id="facility-origin">
+                <option value="all">Across all campuses</option>
+                <option value="location">My location</option>
+                <option value="eircode">Demo Eircode</option>
+            </select>
+
+            <div id="facility-eircode-field" hidden>
+                <label for="facility-eircode">Demo Eircode</label>
+                <input id="facility-eircode" type="text" placeholder="D24 FKT9">
+                <small>Try D24 FKT9 or D24 TNP8.</small>
+            </div>
+            <button type="submit" class="search-action">Find facilities</button>
+            <p id="area-status" role="status"></p>
+            <ul id="area-results" class="result-list" aria-label="Facility search results"></ul>
+        </form>
+
+        </div>
+
+        <div id="study-panel" role="tabpanel" aria-labelledby="study-tab" hidden>
+        <form id="study-search" class="search-panel" aria-labelledby="study-heading">
+            <h3 id="study-heading">Study spaces</h3>
+            <label for="study-origin">Search from</label>
+            <select id="study-origin">
+                <option value="location">My location</option>
+                <option value="eircode">Demo Eircode</option>
+            </select>
+            <div id="eircode-input" hidden>
+                <label for="study-eircode">Demo Eircode</label>
+                <input id="study-eircode" type="text" placeholder="D24 FKT9">
+                <small>Try D24 FKT9 or D24 TNP8.</small>
+            </div>
+
+            <details class="study-options">
+                <summary>Study search options</summary>
+                <label for="study-library-type">Library type</label>
+                <select id="study-library-type">
+                    <option value="">Any library</option>
+                    <option value="campus">Campus library</option>
+                    <option value="public">Public library</option>
+                </select>
+                <label for="study-access">Entrance access</label>
+                <select id="study-access">
+                    <option value="">Any entrance access</option>
+                    <option value="yes">Step-free entrance</option>
+                    <option value="no">Steps required</option>
+                </select>
+                <label for="radius">Search radius in metres</label>
+                <input id="radius" type="number" value="5000" min="1" max="50000" required>
+                <label for="nearby-sort">Sort study spaces</label>
+                <select id="nearby-sort">
+                    <option value="distance">Nearest</option>
+                    <option value="top_rated">Top-rated</option>
+                </select>
+            </details>
+            <label for="study-query">Study place name (optional)</label>
+            <input type="search" id="study-query" placeholder="e.g. Tallaght Library">
+            <button type="submit" class="search-action">Find study spaces</button>
+            <p id="search-status" role="status"></p>
+            <ul id="nearby-results" class="result-list" aria-label="Study space results"></ul>
+        </form>
+
+        </div>
+
+        <a class="view-map" href="#map-panel">Back to map ↑</a>
+
+        <details class="manage">
+        <summary>Manage facilities</summary>
+
+        <p>
+            Staff can sign in through
+            <a href="/admin/">Django admin</a> before making changes.
+        </p>
+
+        <form id="facility-form">
+            {% csrf_token %}
+
+            <label for="facility-id">Facility:</label>
+            <select id="facility-id">
+                <option value="">Create a new facility</option>
+            </select>
+
+            <br><br>
+
+            <label for="facility-name">Name:</label>
+            <input id="facility-name" type="text" maxlength="100" required>
+
+            <br><br>
+
+            <label for="facility-category">Category:</label>
+            <select id="facility-category" required>
                 <option value="entrance">Accessible entrance</option>
                 <option value="lift">Lift</option>
                 <option value="toilet">Accessible toilet</option>
@@ -71,511 +481,1065 @@
                 <option value="other">Other</option>
             </select>
 
-            <p>Choose a radius, then click the map to search.</p>
-            <p id="search-status" role="status" aria-live="polite"></p>
+            <br><br>
 
-            <label for="area-select">Campus area:</label>
-            <select id="area-select">
-                <option value="">Choose an area</option>
-            </select>
+            <label for="facility-description">Description:</label>
+            <textarea id="facility-description"></textarea>
 
-            <button type="button" id="area-search">Find facilities in area</button>
-            <button type="button" id="paths-search">Show paths in area</button>
+            <br><br>
 
-            <p id="area-status" role="status" aria-live="polite"></p>
-            <p id="paths-status" role="status" aria-live="polite"></p>
-            
-            <details class="manage">
-            <summary>Manage facilities</summary>
+            <label for="facility-latitude">Latitude:</label>
+            <input
+                id="facility-latitude"
+                type="number"
+                step="any"
+                min="-90"
+                max="90"
+                required
+            >
 
-            <p>
-                Staff can sign in through
-                <a href="/admin/">Django admin</a> before making changes.
-            </p>
+            <label for="facility-longitude">Longitude:</label>
+            <input
+                id="facility-longitude"
+                type="number"
+                step="any"
+                min="-180"
+                max="180"
+                required
+            >
 
-            <form id="facility-form">
-                {% csrf_token %}
+            <br><br>
 
-                <label for="facility-id">Facility:</label>
-                <select id="facility-id">
-                    <option value="">Create a new facility</option>
-                </select>
+            <button type="submit">Save facility</button>
+            <button type="button" id="delete-facility">Delete selected facility</button>
+        </form>
 
-                <br><br>
+        <p id="facility-status" role="status" aria-live="polite"></p>
+        </details>
+    </section>
 
-                <label for="facility-name">Name:</label>
-                <input id="facility-name" type="text" maxlength="100" required>
+    <div id="crowd-csrf" hidden>{% csrf_token %}</div>
+</main>
 
-                <br><br>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-                <label for="facility-category">Category:</label>
-                <select id="facility-category" required>
-                    <option value="entrance">Accessible entrance</option>
-                    <option value="lift">Lift</option>
-                    <option value="toilet">Accessible toilet</option>
-                    <option value="parking">Accessible parking</option>
-                    <option value="other">Other</option>
-                </select>
+<script>
+    const searchTabs = Array.from(document.querySelectorAll('.search-tabs [role="tab"]'));
 
-                <br><br>
-
-                <label for="facility-description">Description:</label>
-                <textarea id="facility-description"></textarea>
-
-                <br><br>
-
-                <label for="facility-latitude">Latitude:</label>
-                <input
-                    id="facility-latitude"
-                    type="number"
-                    step="any"
-                    min="-90"
-                    max="90"
-                    required
-                >
-
-                <label for="facility-longitude">Longitude:</label>
-                <input
-                    id="facility-longitude"
-                    type="number"
-                    step="any"
-                    min="-180"
-                    max="180"
-                    required
-                >
-
-                <br><br>
-
-                <button type="submit">Save facility</button>
-                <button type="button" id="delete-facility">Delete selected facility</button>
-            </form>
-
-            <p id="facility-status" role="status" aria-live="polite"></p>
-            </details>
-        </section>
-
-        <div id="map" aria-label="Map showing sample campus facilities"></div>
-    </main>
-
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-    <script>
-        // Start with a view of Dublin.
-        const map = L.map('map').setView([53.35, -6.26], 12);
-
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(map);
-
-        let facilitiesLayer = null;
-        function refreshFacilities(fit = false) {
-        return fetch('/api/facilities/')
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Could not load facilities.');
-                }
-                return response.json();
-            })
-            .then(data => {
-                if (facilitiesLayer) map.removeLayer(facilitiesLayer);
-                facilitiesLayer = L.geoJSON(data, {
-                    onEachFeature: (feature, layer) => {
-                        // Use textContent so stored text is not treated as HTML.
-                        const popup = document.createElement('div');
-                        const name = document.createElement('strong');
-                        const details = document.createElement('p');
-
-                        name.textContent = feature.properties.name;
-                        details.textContent = feature.properties.category
-                            + ' — ' + feature.properties.description;
-
-                        popup.append(name, details);
-                        layer.bindPopup(popup);
-                    }
-                }).addTo(map);
-
-                // Show all saved facilities when at least one exists.
-                if (fit && facilitiesLayer.getLayers().length > 0) {
-                    map.fitBounds(facilitiesLayer.getBounds(), {
-                        maxZoom: 16
-                    });
-                }
-            })
-            .catch(error => {
-                console.error(error);
-            });
+    // Activate the selected search tab and hide the other.
+    function activateSearchTab(activeTab) {
+        for (const tab of searchTabs) {
+            const selected = tab === activeTab;
+            tab.setAttribute('aria-selected', String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
         }
-        refreshFacilities(true);
-        let searchCircle = null;
+    }
 
-        map.on('click', async (event) => {
-            const radiusInput = document.getElementById('radius');
-            const status = document.getElementById('search-status');
-            const radius = Number(radiusInput.value);
+    for (const [index, tab] of searchTabs.entries()) {
+        tab.addEventListener('click', () => activateSearchTab(tab));
+        tab.addEventListener('keydown', (event) => {
+            let nextIndex;
+            switch (event.key) {
+                case 'ArrowRight':
+                    nextIndex = (index + 1) % searchTabs.length;
+                    break;
+                case 'ArrowLeft':
+                    nextIndex = (index + searchTabs.length - 1) % searchTabs.length;
+                    break;
+                case 'Home':
+                    nextIndex = 0;
+                    break;
+                case 'End':
+                    nextIndex = searchTabs.length - 1;
+                    break;
+                default:
+                    return;
+            }
+            event.preventDefault();
+            const nextTab = searchTabs[nextIndex];
+            activateSearchTab(nextTab);
+            nextTab.focus();
+        });
+    }
 
-            if (!Number.isFinite(radius) || radius <= 0 || radius > 50000) {
-                status.textContent = 'Enter a radius between 1 and 50,000 metres.';
+    const mapPanel = document.getElementById('map-panel');
+    const mapLoading = document.getElementById('map-loading');
+    const mapLoadingMessage = document.getElementById('map-loading-message');
+
+    // Show an error message if the map fails to load.
+    function showMapLoadError(message) {
+        mapPanel.setAttribute('aria-busy', 'false');
+        mapLoading.classList.add('is-error');
+        mapLoadingMessage.textContent = message;
+    }
+
+    if (typeof L === 'undefined') {
+        showMapLoadError('The map could not start. Refresh the page to try again.');
+        throw new Error('Leaflet did not load.');
+    }
+
+    // Start with a view of Dublin.
+    const map = L.map('map').setView([53.35, -6.26], 12);
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    let facilitiesLayer = null;
+
+    // Add a photo to the facility's popup if available.
+    function addFacilityPhoto(popup, properties) {
+        if (!properties.photo_url) return;
+
+        const photo = document.createElement('img');
+        photo.className = 'facility-photo';
+        photo.alt = `Photo of ${properties.name}`;
+        photo.addEventListener('error', () => photo.remove(), { once: true });
+        photo.src = properties.photo_url;
+        popup.append(photo);
+    }
+
+    // Add a button to copy a link to the facility's popup.
+    function addShareButton(popup, facilityId) {
+        const link = new URL(window.location.pathname, window.location.origin);
+        link.searchParams.set('place', facilityId);
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Copy place link';
+
+        const status = document.createElement('p');
+        status.setAttribute('role', 'status');
+
+        const manualCopy = document.createElement('input');
+        manualCopy.type = 'text';
+        manualCopy.readOnly = true;
+        manualCopy.hidden = true;
+        manualCopy.value = link.href;
+        manualCopy.setAttribute('aria-label', 'Place link');
+
+        button.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(link.href);
+                manualCopy.hidden = true;
+                status.textContent = 'Link copied.';
+            } catch {
+                manualCopy.hidden = false;
+                manualCopy.focus();
+                manualCopy.select();
+                status.textContent = 'Press Ctrl+C or Command+C to copy the link.';
+            }
+        });
+
+        popup.append(button, status, manualCopy);
+    }
+
+    // Add links to Google Maps for walking and public transport directions to the facility's popup.
+    function addDirectionLinks(popup, latitude, longitude) {
+        
+        const travelModes = [
+            ['walking', 'Walking directions'],
+            ['transit', 'Public transport directions'],
+        ];
+
+        for (const [mode, label] of travelModes) {
+            const url = new URL('https://www.google.com/maps/dir/');
+            url.searchParams.set('api', '1');
+            url.searchParams.set('destination', `${latitude},${longitude}`);
+            url.searchParams.set('travelmode', mode);
+
+            const link = document.createElement('a');
+            link.href = url.toString();
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = label;
+            popup.append(document.createElement('br'), link);
+        }
+    }
+
+    let latestMarkerLoad = 0;
+
+    // Create a visual representation of the average rating with stars.
+    function createRatingStars(average, count) {
+        const score = Math.max(0, Math.min(5, Number(average)));
+        const stars = document.createElement('span');
+        stars.className = 'rating-stars';
+        stars.setAttribute('role', 'img');
+        stars.setAttribute(
+            'aria-label',
+            `${score.toFixed(1)} out of 5 stars from ${count} ${count === 1 ? 'rating' : 'ratings'}`
+        );
+        stars.style.setProperty('--rating-fill', `${score / 5 * 100}%`);
+
+        const empty = document.createElement('span');
+        empty.setAttribute('aria-hidden', 'true');
+        empty.textContent = '☆☆☆☆☆';
+
+        const fill = document.createElement('span');
+        fill.className = 'rating-stars-fill';
+        fill.setAttribute('aria-hidden', 'true');
+        fill.textContent = '★★★★★';
+
+        stars.append(empty, fill);
+        return stars;
+    }
+
+    // Add a rating picker to the facility's popup and handle rating submission.
+    function addFacilityRating(popup, marker, facilityId) {
+        const ratingUrl = `/api/facilities/${encodeURIComponent(facilityId)}/ratings/`;
+
+        const summary = document.createElement('p');
+        summary.setAttribute('role', 'status');
+
+        const label = document.createElement('strong');
+        label.textContent = 'Rate this place';
+
+        const picker = document.createElement('div');
+        picker.className = 'rating-picker';
+        picker.setAttribute('role', 'group');
+        picker.setAttribute('aria-label', 'Rate this place');
+
+        const feedback = document.createElement('p');
+        feedback.className = 'rating-feedback';
+        feedback.setAttribute('role', 'status');
+
+        let saving = false;
+        let summaryRequest = 0;
+
+        // Show the average rating and number of ratings in the popup.
+        function showAverage({ average, count }) {
+            summary.replaceChildren('Community rating: ');
+            summary.append(count > 0
+                ? createRatingStars(average, count)
+                : 'No ratings yet.');
+        }
+
+        async function loadRating() {
+            if (saving) return;
+            const requestId = ++summaryRequest;
+            summary.textContent = 'Loading rating…';
+
+            try {
+                const response = await fetch(ratingUrl, { cache: 'no-store' });
+                if (!response.ok) throw new Error('Rating request failed.');
+
+                const rating = await response.json();
+                if (requestId === summaryRequest) showAverage(rating);
+            } catch {
+                if (requestId === summaryRequest) {
+                    summary.textContent = 'Could not load the rating.';
+                }
+            }
+        }
+
+    const buttons = [];
+
+    for (let score = 1; score <= 5; score++) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = '☆';
+        button.setAttribute('aria-label', `Rate ${score} ${score === 1 ? 'star' : 'stars'}`);
+
+        button.addEventListener('click', async () => {
+            if (saving) return;
+            const token = document.querySelector('#crowd-csrf input')?.value;
+
+            if (!token) {
+                feedback.textContent = 'Refresh the page and try again.';
                 return;
             }
 
-            const lat = event.latlng.lat;
-            const lon = event.latlng.lng;
+            saving = true;
+            ++summaryRequest;
+            feedback.textContent = 'Saving your rating…';
 
-            if (searchCircle) {
-                map.removeLayer(searchCircle);
+            try {
+                const response = await fetch(ratingUrl, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': token },
+                    body: new URLSearchParams({ score: String(score) })
+                });
+                if (!response.ok) throw new Error('Rating could not be saved.');
+
+                showAverage(await response.json());
+                buttons.forEach((star, index) => {
+                    star.textContent = index < score ? '★' : '☆';
+                });
+                feedback.textContent = 'Your rating was saved.';
+            } catch {
+                feedback.textContent = 'Could not save your rating. Try again.';
+                void loadRatingAfterSave();
+            } finally {
+                saving = false;
+            }
+        });
+
+        buttons.push(button);
+        picker.append(button);
+    }
+
+    async function loadRatingAfterSave() {
+        // Wait for the save handler to release the request lock.
+        await Promise.resolve();
+        await loadRating();
+    }
+
+    marker.on('popupopen', loadRating);
+    popup.append(summary, label, picker, feedback);
+}
+
+    const facilityPopupOptions = {
+        className: 'facility-popup',
+        maxWidth: 250,
+        autoPan: true,
+        autoPanPadding: [16, 16]
+    };
+
+    // Add a form to the facility's popup for reporting accessibility issues.
+    function addAccessibilityIssueForm(popup, facilityId) {
+        const details = document.createElement('details');
+        const heading = document.createElement('summary');
+        heading.textContent = 'Report an accessibility issue';
+
+        const form = document.createElement('form');
+
+        const issueLabel = document.createElement('label');
+        issueLabel.textContent = 'Issue';
+        const issue = document.createElement('select');
+        issue.required = true;
+        issue.add(new Option('Choose an issue', ''));
+
+        for (const [value, label] of [
+            ['lift_out_of_service', 'Lift out of service'],
+            ['entrance_blocked', 'Entrance blocked'],
+            ['toilet_unavailable', 'Accessible toilet unavailable'],
+            ['incorrect_details', 'Incorrect map information']
+        ]) {
+            issue.add(new Option(label, value));
+        }
+        issueLabel.append(issue);
+
+        const noteLabel = document.createElement('label');
+        noteLabel.textContent = 'Short note (optional)';
+        const note = document.createElement('input');
+        note.type = 'text';
+        note.maxLength = 300;
+        noteLabel.append(note);
+
+        const submit = document.createElement('button');
+        submit.type = 'submit';
+        submit.textContent = 'Send report';
+
+        const status = document.createElement('div');
+        status.setAttribute('role', 'status');
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (submit.disabled) return;
+
+            const token = document.querySelector('#crowd-csrf input')?.value;
+            if (!token) {
+                status.textContent = 'Refresh the page and try again.';
+                return;
             }
 
-            searchCircle = L.circle(event.latlng, {
-                radius: radius,
-                color: '#d44',
-                fillOpacity: 0.1
+            submit.disabled = true;
+            status.textContent = 'Sending report…';
+
+            try {
+                const response = await fetch(
+                    `/api/facilities/${encodeURIComponent(facilityId)}/accessibility-issues/`,
+                    {
+                        method: 'POST',
+                        headers: { 'X-CSRFToken': token },
+                        body: new URLSearchParams({
+                            issue_type: issue.value,
+                            note: note.value.trim()
+                        })
+                    }
+                );
+                const result = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    status.textContent = result.error || 'Could not send the report. Try again.';
+                    return;
+                }
+
+                form.reset();
+                status.textContent = 'Report submitted for review.';
+            } catch {
+                status.textContent = 'Could not send the report. Try again.';
+            } finally {
+                submit.disabled = false;
+            }
+        });
+
+        form.append(issueLabel, noteLabel, submit, status);
+        details.append(heading, form);
+        popup.append(details);
+    }
+
+    // Load the facilities for the selected campus and display them on the map.
+    function refreshFacilities(fit = false, options = {}) {
+    const loadId = ++latestMarkerLoad;
+    const areaId = document.getElementById('area-select').value;
+    const endpoint = areaId
+        ? `/api/areas/${encodeURIComponent(areaId)}/facilities/`
+        : '/api/facilities/';
+    return fetch(endpoint, options)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Could not load facilities.');
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (loadId !== latestMarkerLoad) return data;
+            if (facilitiesLayer) map.removeLayer(facilitiesLayer);
+            facilitiesLayer = L.geoJSON(data, {
+                onEachFeature: (feature, layer) => {
+                    // Use textContent so stored text is not treated as HTML.
+                    const popup = document.createElement('div');
+                    addFacilityPhoto(popup, feature.properties);
+                    const name = document.createElement('strong');
+                    const category = document.createElement('div');
+                    const description = document.createElement('p');
+
+                    name.textContent = feature.properties.name;
+                    category.textContent = feature.properties.category;
+                    description.textContent = feature.properties.description || 'No details available yet';
+
+                    const access = document.createElement('div');
+                    access.textContent = `Step-free access: ${feature.properties.step_free_access ?? 'Unknown'}`;
+                    popup.append(name, category, access, description);
+                    const { lat, lng } = layer.getLatLng();
+                    addDirectionLinks(popup, lat, lng);
+                    addShareButton(popup, feature.properties.id);
+                    addFacilityRating(popup, layer, feature.properties.id);
+                    addAccessibilityIssueForm(popup, feature.properties.id);
+                    layer.bindPopup(popup, facilityPopupOptions);
+                }
             }).addTo(map);
 
-            status.textContent = 'Searching for nearby facilities...';
+            // Show all saved facilities when at least one exists.
+            if (fit && facilitiesLayer.getLayers().length > 0) {
+                map.fitBounds(facilitiesLayer.getBounds(), {
+                    maxZoom: 16
+                });
+            }
+            return data;
+        });
+    }
+    let searchCircle = null;
+    let latestStudySearch = 0;
+    const studyOrigin = document.getElementById('study-origin');
+    const eircodeInput = document.getElementById('study-eircode');
 
+    studyOrigin.addEventListener('change', () => {
+        const usesEircode = studyOrigin.value === 'eircode';
+        document.getElementById('eircode-input').hidden = !usesEircode;
+        eircodeInput.required = usesEircode;
+    });
+
+    // Get the user's current location using the Geolocation API.
+    function getStudyPosition() {
+        return new Promise((resolve, reject) => {
+            if (!navigator.geolocation) {
+                reject(new Error('Location is unavailable. Try a demo Eircode.'));
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                ({ coords }) => resolve(L.latLng(coords.latitude, coords.longitude)),
+                () => reject(new Error('Could not get your location. Try a demo Eircode.')),
+                { timeout: 10000 }
+            );
+        });
+    }
+
+    // Open a facility's popup and zoom to it on the map.
+    function openFacility(feature) {
+        selectedDestinationLayer.clearLayers().addData(feature);
+        const [marker] = selectedDestinationLayer.getLayers();
+        map.setView(marker.getLatLng(), 17, { animate: false });
+        marker.openPopup();
+        if (window.matchMedia('(max-width: 760px)').matches) {
+            mapPanel.focus({ preventScroll: true });
+            mapPanel.scrollIntoView({ block: 'start' });
+        }
+    }
+
+    // Render the search results for study spaces in the results list.
+    function renderSearchResults(results, features) {
+        for (const feature of features) {
+            const { name, distance_metres, average_rating, rating_count } = feature.properties;
+            const item = document.createElement('li');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = name;
+            if (distance_metres != null) {
+                button.textContent += ` (${distance_metres} m)`;
+            }
+            if (rating_count > 0) {
+                button.append(' · ', createRatingStars(average_rating, rating_count));
+            }
+            button.addEventListener('click', () => openFacility(feature));
+            item.append(button);
+            results.append(item);
+        }
+    }
+
+    document.getElementById('study-search').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const searchId = ++latestStudySearch;
+        const status = document.getElementById('search-status');
+        const results = document.getElementById('nearby-results');
+        const areaId = document.getElementById('area-select').value;
+        const radius = document.getElementById('radius').value;
+        const sort = document.getElementById('nearby-sort').value;
+        const libraryType = document.getElementById('study-library-type').value;
+        const access = document.getElementById('study-access').value;
+        results.replaceChildren();
+
+        if (searchCircle) {
+            map.removeLayer(searchCircle);
+            searchCircle = null;
+        }
+        if (!areaId) {
+            status.textContent = 'Choose a campus first.';
+            return;
+        }
+
+        try {
+            let position;
+            if (studyOrigin.value === 'eircode') {
+                const eircode = eircodeInput.value.trim();
+                if (!eircode) {
+                    status.textContent = 'Enter a demo Eircode.';
+                    return;
+                }
+                status.textContent = 'Looking up Eircode…';
+                const params = new URLSearchParams({ eircode });
+                const response = await fetch(`/api/demo-eircode/?${params}`);
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Could not look up that Eircode.');
+                position = L.latLng(data.lat, data.lon);
+            } else {
+                status.textContent = 'Getting your location…';
+                position = await getStudyPosition();
+            }
+
+            if (searchId !== latestStudySearch) return;
             const params = new URLSearchParams({
-                lat: lat,
-                lon: lon,
-                radius: radius
+                lat: position.lat,
+                lon: position.lng,
+                radius,
+                sort,
+                area_id: areaId,
+                category: 'library',
+            });
+            const q = document.getElementById('study-query').value.trim();
+            if (q) params.set('q', q);
+            if (libraryType) params.set('library_type', libraryType);
+            if (access) params.set('step_free_access', access);
+
+            status.textContent = 'Searching for study spaces…';
+            const response = await fetch(`/api/facilities/nearby/?${params}`);
+            if (!response.ok) throw new Error('Could not search for study spaces.');
+            const { features } = await response.json();
+            if (searchId !== latestStudySearch) return;
+
+            searchCircle = L.circle(position, {
+                radius: Number(radius),
+                color: '#a46c0d',
+                fillOpacity: 0.1,
+                interactive: false,
+            }).addTo(map);
+            status.textContent = features.length
+                ? `Found ${features.length} ${features.length === 1 ? 'study space' : 'study spaces'}.`
+                : 'No study spaces match this search.';
+            renderSearchResults(results, features);
+        } catch (error) {
+            if (searchId === latestStudySearch) {
+                status.textContent = error.message || 'Could not search for study spaces.';
+            }
+        }
+    });
+
+    const initialMapRequest = new AbortController();
+    const initialMapTimeout = setTimeout(() => initialMapRequest.abort(), 20000);
+    const initialMapOptions = { signal: initialMapRequest.signal };
+
+    const campusDataReady = fetch('/api/areas/', initialMapOptions)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Could not load campus areas.');
+            }
+            return response.json();
+        })
+        .then(data => {
+
+            const areaSelect = document.getElementById('area-select');
+
+            data.features.forEach(feature => {
+                const option = document.createElement('option');
+                option.value = feature.properties.id;
+                option.textContent = feature.properties.name;
+                areaSelect.appendChild(option);
             });
 
-            const category = document.getElementById('nearby-category').value;
+            L.geoJSON(data, {
+                interactive: false,
+                style: {
+                    color: '#7d5a19',
+                    weight: 2,
+                    fillOpacity: 0.1
+                },
+                onEachFeature: (feature, layer) => {
+                    const popup = document.createElement('div');
+                    const name = document.createElement('strong');
+                    const description = document.createElement('p');
 
-            if (category) {
-                params.set('category', category);
+                    name.textContent = feature.properties.name;
+                    description.textContent = feature.properties.description;
+
+                    popup.append(name, description);
+                    layer.bindPopup(popup);
+                }
+            }).addTo(map);
+        });
+
+        const areaResults = document.getElementById('area-results');
+        const selectedDestinationLayer = L.geoJSON(null, {
+            onEachFeature(feature, marker) {
+                const popup = document.createElement('div');
+                addFacilityPhoto(popup, feature.properties);
+
+                const name = document.createElement('strong');
+                name.textContent = feature.properties.name;
+                popup.append(name);
+                const { category, step_free_access, description, accessibility_notes,
+                    accessibility_source, accessibility_checked_on } = feature.properties;
+                const details = document.createElement('p');
+                details.textContent = `${category} · Step-free access: ${step_free_access ?? 'Unknown'}`;
+                popup.append(details);
+                for (const text of [
+                    description,
+                    accessibility_notes,
+                    accessibility_source && accessibility_checked_on
+                        ? `Checked on ${accessibility_checked_on} · Source: ${accessibility_source}`
+                        : 'Verification: Not verified',
+                ]) {
+                    if (text) {
+                        const line = document.createElement('p');
+                        line.textContent = text;
+                        popup.append(line);
+                    }
+                }
+
+                const access = document.createElement('p');
+                const stepFree = feature.properties.step_free_access || 'Unknown';
+                access.textContent = `Step-free access: ${stepFree}`;
+                popup.append(access);
+
+                const { lat, lng } = marker.getLatLng();
+                addDirectionLinks(popup, lat, lng);
+                addShareButton(popup, feature.properties.id);
+
+                const crowdStatus = document.createElement('p');
+                crowdStatus.setAttribute('role', 'status');
+                popup.append(crowdStatus);
+
+                const crowdUrl = `/api/facilities/${feature.properties.id}/crowd-reports/`;
+                let latestCrowdRequest = 0;
+
+                async function refreshCrowdStatus() {
+                    const requestId = ++latestCrowdRequest;
+                    crowdStatus.textContent = 'Checking crowd reports…';
+
+                    try {
+                        const response = await fetch(crowdUrl, { cache: 'no-store' });
+                        if (!response.ok) throw new Error('Could not load crowd reports.');
+
+                        const report = await response.json();
+                        if (requestId !== latestCrowdRequest) return;
+
+                        crowdStatus.textContent = report.status
+                            ? `Last reported: ${report.status} at ${new Date(report.reported_at).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit'
+                            })}`
+                            : 'No recent crowd reports.';
+                    } catch {
+                        if (requestId === latestCrowdRequest) {
+                            crowdStatus.textContent = 'Could not load crowd reports.';
+                        }
+                    }
+                }
+
+                marker.on('popupopen', refreshCrowdStatus);
+
+
+                const feedback = document.createElement('p');
+            feedback.setAttribute('role', 'status');
+            popup.append(feedback);
+
+            for (const [status, label] of [['empty', 'Empty'], ['crowded', 'Crowded']]) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = `Report ${label}`;
+
+                button.addEventListener('click', async () => {
+                    button.disabled = true;
+                    feedback.textContent = 'Saving report…';
+
+                    try {
+                        const token = document.querySelector('#crowd-csrf input').value;
+                        const response = await fetch(
+                            `/api/facilities/${feature.properties.id}/crowd-reports/`,
+                            {
+                                method: 'POST',
+                                headers: { 'X-CSRFToken': token },
+                                body: new URLSearchParams({ status })
+                            }
+                        );
+
+                        if (!response.ok) throw new Error('Report could not be saved.');
+
+                        const report = await response.json();
+                        feedback.textContent = `Report saved: ${report.status}.`;
+                        await refreshCrowdStatus();
+                    } catch {
+                        feedback.textContent = 'Could not save your report. Try again.';
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+
+                popup.append(button);
+            }
+
+                addFacilityRating(popup, marker, feature.properties.id);
+                addAccessibilityIssueForm(popup, feature.properties.id);
+                marker.bindPopup(popup, facilityPopupOptions);
+            }
+        }).addTo(map);
+        let latestFacilitySearch = 0;
+        let facilitySearchUsesCampus = false;
+
+        const facilityOrigin = document.getElementById('facility-origin');
+        const facilityEircodeField = document.getElementById('facility-eircode-field');
+        const facilityEircode = document.getElementById('facility-eircode');
+        const campusSelect = document.getElementById('area-select');
+        const facilitySearchStatus = document.getElementById('area-status');
+
+        facilityOrigin.addEventListener('change', () => {
+            const usesEircode = facilityOrigin.value === 'eircode';
+            facilityEircodeField.hidden = !usesEircode;
+            facilityEircode.required = usesEircode;
+        });
+
+        document.getElementById('facility-search').addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const searchId = ++latestFacilitySearch;
+            const origin = facilityOrigin.value;
+            const areaId = campusSelect.value;
+            const campusName = campusSelect.selectedOptions[0]?.textContent.trim();
+            const category = document.getElementById('nearby-category').value;
+            const q = document.getElementById('destination-query').value.trim();
+            const params = new URLSearchParams({ category, q });
+
+            facilitySearchUsesCampus = origin !== 'all';
+            areaResults.replaceChildren();
+
+            if (facilitySearchUsesCampus && !areaId) {
+                facilitySearchStatus.textContent = 'Choose a campus for nearby search.';
+                return;
+            }
+
+            try {
+                let endpoint = '/api/facilities/';
+
+                if (origin === 'location' || origin === 'eircode') {
+                    let position;
+
+                    if (origin === 'location') {
+                        facilitySearchStatus.textContent = 'Getting your location…';
+                        position = await getStudyPosition();
+                    } else {
+                        const eircode = facilityEircode.value.trim();
+                        if (!eircode) throw new Error('Enter a demo Eircode.');
+
+                        facilitySearchStatus.textContent = 'Looking up Eircode…';
+                        const lookup = new URLSearchParams({ eircode });
+                        const response = await fetch(`/api/demo-eircode/?${lookup}`);
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            throw new Error(data.error || 'Could not look up that Eircode.');
+                        }
+
+                        position = { lat: data.lat, lng: data.lon };
+                    }
+
+                    if (searchId !== latestFacilitySearch) return;
+
+                    endpoint = '/api/facilities/nearby/';
+                    params.set('area_id', areaId);
+                    params.set('lat', position.lat);
+                    params.set('lon', position.lng);
+                    params.set('radius', '5000');
+                    params.set('sort', 'distance');
+                }
+
+                facilitySearchStatus.textContent = 'Searching for facilities…';
+                const response = await fetch(`${endpoint}?${params}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Facility search failed.');
+                }
+                if (searchId !== latestFacilitySearch) return;
+
+                if (data.features.length) {
+                    const count = data.features.length;
+                    const label = count === 1 ? 'facility' : 'facilities';
+                    const scope = origin === 'all' ? '' : ` for ${campusName}`;
+                    facilitySearchStatus.textContent = `Found ${count} ${label}${scope}.`;
+                } else {
+                    facilitySearchStatus.textContent = origin === 'all'
+                        ? 'No facilities match this search.'
+                        : `No matching facilities for ${campusName} within 5 km of your starting point.`;
+                }
+
+                renderSearchResults(areaResults, data.features);
+            } catch (error) {
+                if (searchId === latestFacilitySearch) {
+                    facilitySearchStatus.textContent = error.message || 'Could not search for facilities.';
+                }
+            }
+        });
+
+        document.getElementById('area-select').addEventListener('change', () => {
+            if (facilitySearchUsesCampus) {
+                latestFacilitySearch += 1;
+                areaResults.replaceChildren();
+                facilitySearchStatus.textContent = '';
+            }
+
+            latestStudySearch += 1;
+    // Keep the rest of your existing handler here.
+            document.getElementById('nearby-results').replaceChildren();
+            document.getElementById('search-status').textContent = '';
+            selectedDestinationLayer.clearLayers();
+            if (facilitiesLayer) {
+                map.removeLayer(facilitiesLayer);
+                facilitiesLayer = null;
+            }
+            refreshFacilities(true).catch(error => console.error(error));
+            if (searchCircle) {
+                map.removeLayer(searchCircle);
+                searchCircle = null;
+            }
+        });
+
+        const facilityForm = document.getElementById('facility-form');
+        const facilitySelect = document.getElementById('facility-id');
+        const facilityStatus = document.getElementById('facility-status');
+        const csrfToken = document.querySelector(
+            '#facility-form input[name="csrfmiddlewaretoken"]'
+        ).value;
+
+
+        // Load the facility dropdown.
+        async function loadFacilityOptions() {
+            const response = await fetch('/api/facilities/');
+
+            if (!response.ok) {
+                throw new Error('Could not load facilities.');
+            }
+
+            const data = await response.json();
+
+            facilitySelect.innerHTML = '<option value="">Create a new facility</option>';
+
+            data.features.forEach(feature => {
+                const option = document.createElement('option');
+                option.value = feature.properties.id;
+                option.textContent = feature.properties.name;
+                facilitySelect.appendChild(option);
+            });
+        }
+
+
+        // Populate the form when a facility is selected.
+        facilitySelect.addEventListener('change', async () => {
+            const facilityId = facilitySelect.value;
+
+            if (!facilityId) {
+                facilityForm.reset();
+                facilityStatus.textContent = 'Creating a new facility.';
+                return;
             }
 
             try {
                 const response = await fetch(
-                    `/api/facilities/nearby/?${params.toString()}`
+                    `/api/facilities/${encodeURIComponent(facilityId)}/`
                 );
 
                 if (!response.ok) {
-                    throw new Error('Search request failed.');
+                    throw new Error('Could not load the facility.');
                 }
 
-                const data = await response.json();
-                const count = data.features.length;
+                const facility = await response.json();
 
-                if (count === 0) {
-                    status.textContent = 'No facilities found within this radius.';
-                    return;
-                }
+                document.getElementById('facility-name').value = facility.name;
+                document.getElementById('facility-category').value = facility.category;
+                document.getElementById('facility-description').value =
+                    facility.description;
+                document.getElementById('facility-latitude').value = facility.latitude;
+                document.getElementById('facility-longitude').value = facility.longitude;
 
-                const names = data.features.map(feature => {
-                    return `${feature.properties.name} (${feature.properties.distance_metres} m)`;
-                });
-
-                status.textContent = `Found ${count}: ${names.join(', ')}`;
+                facilityStatus.textContent = `Editing ${facility.name}.`;
             } catch (error) {
-                status.textContent = 'Could not complete the search. Please try again.';
+                facilityStatus.textContent = 'Could not load the selected facility.';
                 console.error(error);
             }
         });
 
-        fetch('/api/areas/')
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Could not load campus areas.');
-                }
-                return response.json();
-            })
-            .then(data => {
 
-                const areaSelect = document.getElementById('area-select');
+        // Create or update a facility.
+        facilityForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
 
-                data.features.forEach(feature => {
-                    const option = document.createElement('option');
-                    option.value = feature.properties.id;
-                    option.textContent = feature.properties.name;
-                    areaSelect.appendChild(option);
-                });
+            const facilityId = facilitySelect.value;
 
-                L.geoJSON(data, {
-                    interactive: false,
-                    style: {
-                        color: '#087a47',
-                        weight: 2,
-                        fillOpacity: 0.1
+            const data = {
+                name: document.getElementById('facility-name').value,
+                category: document.getElementById('facility-category').value,
+                description: document.getElementById('facility-description').value,
+                latitude: Number(document.getElementById('facility-latitude').value),
+                longitude: Number(document.getElementById('facility-longitude').value)
+            };
+
+            const url = facilityId
+                ? `/api/facilities/${encodeURIComponent(facilityId)}/`
+                : '/api/facilities/create/';
+
+            const method = facilityId ? 'PUT' : 'POST';
+
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
                     },
-                    onEachFeature: (feature, layer) => {
-                        const popup = document.createElement('div');
-                        const name = document.createElement('strong');
-                        const description = document.createElement('p');
+                    body: JSON.stringify(data)
+                });
 
-                        name.textContent = feature.properties.name;
-                        description.textContent = feature.properties.description;
-
-                        popup.append(name, description);
-                        layer.bindPopup(popup);
-                    }
-                }).addTo(map);
-            })
-            .catch(error => {
-                console.error(error);
-            });
-
-            document.getElementById('area-search').addEventListener('click', async () => {
-                const areaId = document.getElementById('area-select').value;
-                const status = document.getElementById('area-status');
-
-                if (!areaId) {
-                    status.textContent = 'Please choose a campus area.';
-                    return;
-                }
-
-                status.textContent = 'Searching the selected area...';
-
-                try {
-                    const response = await fetch(
-                        `/api/areas/${encodeURIComponent(areaId)}/facilities/`
-                    );
-
-                    if (!response.ok) {
-                        throw new Error('Area search failed.');
-                    }
-
-                    const data = await response.json();
-                    const count = data.features.length;
-
-                    if (count === 0) {
-                        status.textContent = `No facilities found in ${data.area}.`;
-                        return;
-                    }
-
-                    const names = data.features.map(feature => feature.properties.name);
-                    status.textContent =
-                        `Found ${count} in ${data.area}: ${names.join(', ')}`;
-                } catch (error) {
-                    status.textContent = 'Could not search the area. Please try again.';
-                    console.error(error);
-                }
-            });
-
-
-            let pathResultsLayer = null;
-
-            document.getElementById('paths-search').addEventListener('click', async () => {
-                const areaId = document.getElementById('area-select').value;
-                const status = document.getElementById('paths-status');
-
-                if (!areaId) {
-                    status.textContent = 'Please choose a campus area.';
-                    return;
-                }
-
-                status.textContent = 'Searching for paths...';
-
-                try {
-                    const response = await fetch(
-                        `/api/areas/${encodeURIComponent(areaId)}/paths/`
-                    );
-
-                    if (!response.ok) {
-                        throw new Error('Path search failed.');
-                    }
-
-                    const data = await response.json();
-
-                    if (pathResultsLayer) {
-                        map.removeLayer(pathResultsLayer);
-                    }
-
-                    pathResultsLayer = L.geoJSON(data, {
-                        style: {
-                            color: '#7550b8',
-                            weight: 4
-                        },
-                        onEachFeature: (feature, layer) => {
-                            const popup = document.createElement('div');
-                            const name = document.createElement('strong');
-                            const description = document.createElement('p');
-
-                            name.textContent = feature.properties.name;
-                            description.textContent = feature.properties.description;
-
-                            popup.append(name, description);
-                            layer.bindPopup(popup);
-                        }
-                    }).addTo(map);
-
-                    const count = data.features.length;
-
-                    status.textContent = count
-                        ? `Found ${count} path(s) intersecting ${data.area}.`
-                        : `No paths found intersecting ${data.area}.`;
-
-                    if (count > 0) {
-                        map.fitBounds(pathResultsLayer.getBounds(), { padding: [20, 20] });
-                    }
-                } catch (error) {
-                    status.textContent = 'Could not load paths. Please try again.';
-                    console.error(error);
-                }
-            });
-
-            const facilityForm = document.getElementById('facility-form');
-            const facilitySelect = document.getElementById('facility-id');
-            const facilityStatus = document.getElementById('facility-status');
-            const csrfToken = document.querySelector(
-                '#facility-form input[name="csrfmiddlewaretoken"]'
-            ).value;
-
-
-            // Load the facility dropdown.
-            async function loadFacilityOptions() {
-                const response = await fetch('/api/facilities/');
+                const result = await response.json();
 
                 if (!response.ok) {
-                    throw new Error('Could not load facilities.');
+                    throw new Error(result.error || 'Could not save the facility.');
                 }
 
-                const data = await response.json();
+                facilityStatus.textContent =
+                    `${result.name} saved.`;
 
-                facilitySelect.innerHTML = '<option value="">Create a new facility</option>';
+                facilityForm.reset();
+                await loadFacilityOptions();
+                await refreshFacilities();
+            } catch (error) {
+                facilityStatus.textContent = error.message;
+                console.error(error);
+            }
+        });
 
-                data.features.forEach(feature => {
-                    const option = document.createElement('option');
-                    option.value = feature.properties.id;
-                    option.textContent = feature.properties.name;
-                    facilitySelect.appendChild(option);
-                });
+
+        // Delete the selected facility.
+        document.getElementById('delete-facility').addEventListener('click', async () => {
+            const facilityId = facilitySelect.value;
+
+            if (!facilityId) {
+                facilityStatus.textContent = 'Select a facility to delete.';
+                return;
             }
 
+            if (!confirm('Delete this facility?')) {
+                return;
+            }
 
-            // Populate the form when a facility is selected.
-            facilitySelect.addEventListener('change', async () => {
-                const facilityId = facilitySelect.value;
-
-                if (!facilityId) {
-                    facilityForm.reset();
-                    facilityStatus.textContent = 'Creating a new facility.';
-                    return;
-                }
-
-                try {
-                    const response = await fetch(
-                        `/api/facilities/${encodeURIComponent(facilityId)}/`
-                    );
-
-                    if (!response.ok) {
-                        throw new Error('Could not load the facility.');
-                    }
-
-                    const facility = await response.json();
-
-                    document.getElementById('facility-name').value = facility.name;
-                    document.getElementById('facility-category').value = facility.category;
-                    document.getElementById('facility-description').value =
-                        facility.description;
-                    document.getElementById('facility-latitude').value = facility.latitude;
-                    document.getElementById('facility-longitude').value = facility.longitude;
-
-                    facilityStatus.textContent = `Editing ${facility.name}.`;
-                } catch (error) {
-                    facilityStatus.textContent = 'Could not load the selected facility.';
-                    console.error(error);
-                }
-            });
-
-
-            // Create or update a facility.
-            facilityForm.addEventListener('submit', async (event) => {
-                event.preventDefault();
-
-                const facilityId = facilitySelect.value;
-
-                const data = {
-                    name: document.getElementById('facility-name').value,
-                    category: document.getElementById('facility-category').value,
-                    description: document.getElementById('facility-description').value,
-                    latitude: Number(document.getElementById('facility-latitude').value),
-                    longitude: Number(document.getElementById('facility-longitude').value)
-                };
-
-                const url = facilityId
-                    ? `/api/facilities/${encodeURIComponent(facilityId)}/`
-                    : '/api/facilities/create/';
-
-                const method = facilityId ? 'PUT' : 'POST';
-
-                try {
-                    const response = await fetch(url, {
-                        method: method,
+            try {
+                const response = await fetch(
+                    `/api/facilities/${encodeURIComponent(facilityId)}/`,
+                    {
+                        method: 'DELETE',
                         headers: {
-                            'Content-Type': 'application/json',
                             'X-CSRFToken': csrfToken
-                        },
-                        body: JSON.stringify(data)
-                    });
-
-                    const result = await response.json();
-
-                    if (!response.ok) {
-                        throw new Error(result.error || 'Could not save the facility.');
-                    }
-
-                    facilityStatus.textContent =
-                        `${result.name} saved.`;
-
-                    facilityForm.reset();
-                    await loadFacilityOptions();
-                    await refreshFacilities();
-                } catch (error) {
-                    facilityStatus.textContent = error.message;
-                    console.error(error);
-                }
-            });
-
-
-            // Delete the selected facility.
-            document.getElementById('delete-facility').addEventListener('click', async () => {
-                const facilityId = facilitySelect.value;
-
-                if (!facilityId) {
-                    facilityStatus.textContent = 'Select a facility to delete.';
-                    return;
-                }
-
-                if (!confirm('Delete this facility?')) {
-                    return;
-                }
-
-                try {
-                    const response = await fetch(
-                        `/api/facilities/${encodeURIComponent(facilityId)}/`,
-                        {
-                            method: 'DELETE',
-                            headers: {
-                                'X-CSRFToken': csrfToken
-                            }
                         }
-                    );
-
-                    const result = await response.json();
-
-                    if (!response.ok) {
-                        throw new Error(result.error || 'Could not delete the facility.');
                     }
+                );
 
-                    facilityStatus.textContent =
-                        'Facility deleted.';
+                const result = await response.json();
 
-                    facilityForm.reset();
-                    await loadFacilityOptions();
-                    await refreshFacilities();
-                } catch (error) {
-                    facilityStatus.textContent = error.message;
-                    console.error(error);
+                if (!response.ok) {
+                    throw new Error(result.error || 'Could not delete the facility.');
                 }
-            });
 
+                facilityStatus.textContent =
+                    'Facility deleted.';
 
-            loadFacilityOptions().catch(error => {
-                facilityStatus.textContent = 'Could not load facilities.';
+                facilityForm.reset();
+                await loadFacilityOptions();
+                await refreshFacilities();
+            } catch (error) {
+                facilityStatus.textContent = error.message;
                 console.error(error);
-            });
-    </script>
+            }
+        });
+
+
+        Promise.allSettled([
+            campusDataReady,
+            refreshFacilities(true, initialMapOptions),
+        ]).then(results => {
+            clearTimeout(initialMapTimeout);
+            const failures = results.filter(result => result.status === 'rejected');
+
+            if (failures.length) {
+                failures.forEach(result => console.error(result.reason));
+                showMapLoadError('Some campus data could not be loaded. Refresh to try again.');
+                return;
+            }
+
+            mapPanel.setAttribute('aria-busy', 'false');
+            mapLoading.hidden = true;
+
+            const placeId = new URLSearchParams(window.location.search).get('place');
+
+            if (placeId !== null) {
+                const { features } = results[1].value;
+                const facility = features.find(
+                    feature => String(feature.properties.id) === placeId
+                );
+
+                if (facility) {
+                    openFacility(facility);
+                } else {
+                    mapLoading.hidden = false;
+                    showMapLoadError('This place is no longer available.');
+                }
+            }
+        });
+
+        loadFacilityOptions().catch(error => {
+            facilityStatus.textContent = 'Could not load facilities.';
+            console.error(error);
+        });
+</script>
+
 </body>
 </html>

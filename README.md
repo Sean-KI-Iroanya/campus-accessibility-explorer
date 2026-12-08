@@ -1,360 +1,141 @@
-# Campus Accessibility Explorer
+# SearchPal · Campus Accessibility Explorer
 
-A local web-mapping application for exploring synthetic campus accessibility
-data near Grangegorman, Dublin.
+SearchPal helps students find campus facilities and study spaces, check recorded accessibility information, and report barriers for review.
 
-Built with Django, GeoDjango, PostgreSQL/PostGIS, Leaflet and Docker Compose.
+**[Open the live application](https://campus-accessibility-explorer.onrender.com/)**
 
-## Demonstration data
+Advanced Web Mapping CA2 · Django, Django REST Framework, GeoDjango, PostgreSQL/PostGIS, Leaflet, OpenStreetMap and Docker.
 
-All supplied facility locations, accessibility information, boundaries and paths
-are synthetic and unverified. This application is a coursework demonstration,
-not a verified accessibility or navigation service.
+![SearchPal showing Maynooth University and the facility search panel](docs/screenshots/campus-map.webp)
 
-## Features
+## Try it in two minutes
 
-- Interactive map with facility markers and campus polygons.
-- Search for nearby facilities within a radius measured in metres.
-- Find facilities inside or on a selected campus area's boundary.
-- Find paths intersecting a selected campus area.
-- Create, read, update and delete facilities.
-- Staff authentication and CSRF protection for facility changes.
-- Responsive desktop and mobile layout.
-- Repeatable demonstration-data command.
-- Persistent PostgreSQL storage using a Docker named volume.
+| Task | Steps |
+| --- | --- |
+| Find a place by name | Open **Facilities**, select **Across all campuses** and **Restaurant**, then search for `Sasta`. Select the result to open its map pop-up. |
+| Find study spaces near Tallaght | Select **Tallaght Campus Area**, open **Study spaces**, choose **Demo Eircode** and enter `D24 TNP8`. Select **Find study spaces** to see two nearby libraries. |
+| Check accessibility details | Open a marker to see recorded step-free access, notes and a photo where available. |
+| Install SearchPal | Open the live site in Microsoft Edge, select its install icon, and launch SearchPal from the installed app icon. |
 
-## Requirements
+## Search and place details
 
-- Docker Desktop with Linux containers and Docker Compose.
-- On Windows, a working WSL 2 backend.
-- Git, if cloning the repository.
-- Internet access for image builds, Leaflet assets and map tiles.
-- Local ports 8000 and 5050 available.
+### Facilities
 
-The commands below run from the project root, alongside docker-compose.yaml.
+Search by name or category. The **Search from** dropdown controls the search scope independently of the campus displayed on the map.
 
-## Installation
+![Gym results from a search across all campuses](docs/screenshots/gym-search.webp)
 
-### 1. Configure environment variables
+<details>
+<summary>More facility searches and photo pop-ups</summary>
 
-Copy .env.example to .env.
+| Example | Screenshot |
+| --- | --- |
+| Social gathering spaces | [Four results including Maynooth Students’ Union](docs/screenshots/social-space-search.webp) |
+| Restaurants | [Five results including Sasta By The River](docs/screenshots/restaurant-search.webp) |
+| Lifts | [Three lift records in the demo dataset](docs/screenshots/lift-search.webp) |
+| The Hidden Gym | [Facility photo and recorded access details](docs/screenshots/hidden-gym-popup.webp) |
+| Maynooth Students’ Union | [Photo and access details on the campus map](docs/screenshots/students-union-popup.webp) |
 
-PowerShell:
+</details>
 
-```powershell
-Copy-Item .env.example .env
-```
+### Study spaces
 
-Linux or macOS:
+Use the selected campus, your current location, or a supported demo Eircode as the search origin. In this example, `D24 TNP8` returns the County Library and TU Dublin Tallaght Library, ordered by distance from the demo location.
 
-```bash
-cp .env.example .env
-```
+![Tallaght study-space search showing two library results for D24 TNP8](docs/screenshots/study-space-eircode.webp)
 
-Edit .env and set all six variables:
+[View the TU Dublin Tallaght Library pop-up](docs/screenshots/tallaght-library-popup.webp)
 
-- POSTGRES_DB
-- POSTGRES_USER
-- POSTGRES_PASSWORD
-- PGADMIN_DEFAULT_EMAIL
-- PGADMIN_DEFAULT_PASSWORD
-- DJANGO_SECRET_KEY
+### Directions and community reports
 
-Replace placeholder passwords and the secret key with your own local values.
-Do not commit .env.
+| Feature | Screenshot |
+| --- | --- |
+| Directions and sharing | [Walking and public transport directions and the Copy place link button](docs/screenshots/directions-and-share.webp) |
+| Crowd reporting | [A saved Crowded report with its submission time](docs/screenshots/crowd-report.webp) |
+| Community ratings | [A saved star rating and the community average](docs/screenshots/community-rating.webp) |
+| Accessibility reporting | [A lift issue submitted for staff review](docs/screenshots/accessibility-report.webp) |
 
-### 2. Build and start the services
+## PWA and Render deployment
 
-Ensure the build file is named Dockerfile with a capital D.
+### App installation
 
-```bash
-docker compose config --quiet
-docker compose up -d --build
-docker compose ps
-```
+SearchPal serves its [web app manifest](https://campus-accessibility-explorer.onrender.com/pwa/manifest.webmanifest) over HTTPS. The manifest defines the start page, standalone display mode, and 192px and 512px icons. Installation and standalone launch were verified in Microsoft Edge on Windows. Map tiles, searches and reports require a connection.
 
-The database should become healthy and the web service should start.
+![Microsoft Edge confirming SearchPal was installed from the Render site](docs/screenshots/pwa-installed.webp)
 
-### 3. Apply migrations
+- [Local manifest request returning HTTP 200](docs/screenshots/local-manifest.webp)
+- [Live manifest preview in Edge DevTools](docs/screenshots/render-manifest.webp)
 
-```bash
-docker compose exec web python manage.py migrate
+### Docker on Render
+
+Render builds the Django service from the [Dockerfile](Dockerfile) on the `ca2-development` branch. The image installs the native GIS libraries for GeoDjango. Its startup command applies migrations, seeds the Tallaght demo libraries, collects static files and starts Gunicorn. The web service connects to a separate Render PostgreSQL database with PostGIS enabled.
+
+Django reads the database connection from `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` and `POSTGRES_PORT`. Configure these variables and `DJANGO_SECRET_KEY` in the Render service and set `DJANGO_DEBUG=False`.
+
+![Render logs showing the Dockerfile and Python base image being loaded](docs/screenshots/render-docker-build.webp)
+
+## Run locally
+
+Requires Docker with Docker Compose. Run these commands from the directory containing [docker-compose.yaml](docker-compose.yaml).
+
+1. Copy [`.env.example`](.env.example) to `.env` and replace the example passwords and Django secret key with local values.
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   On Linux or macOS, use `cp .env.example .env`.
+
+2. Build the Django container, start the services, apply migrations and seed the demo data.
+
+   ```sh
+   docker compose up -d --build
+   docker compose exec web python manage.py migrate
+   docker compose exec web python manage.py seed_demo
+   docker compose exec web python manage.py seed_tallaght_libraries
+   ```
+
+3. Open [the local app](http://localhost:8000/). The local seed commands create a smaller dataset. For the Tallaght example, select **TU Dublin Tallaght** in the campus dropdown.
+
+4. To use [Django admin](http://localhost:8000/admin/), create a local account with `docker compose exec web python manage.py createsuperuser`.
+
+Compose runs the Django web server, PostGIS and [pgAdmin](http://localhost:5050/). The `postgres_data` named volume persists the local database between container restarts.
+
+## Architecture and code
+
+The browser sends search parameters to Django, which validates the input and queries PostGIS through GeoDjango. Django returns GeoJSON, and Leaflet draws the results over OpenStreetMap. Facility locations are points and campus boundaries are polygons in WGS 84 (SRID 4326). GeoJSON point coordinates are ordered longitude, then latitude.
+
+| File | What to look for |
+| --- | --- |
+| [campus/models.py](campus/models.py) | Facility points, campus polygons, place ratings and reports linked to facilities. |
+| [campus/serializers.py](campus/serializers.py) | Validation of coordinates, radius, category, campus and sort options. |
+| [campus/views.py](campus/views.py) | Search queries, GeoJSON responses, ratings and report endpoints. |
+| [campus/templates/campus/map.html](campus/templates/campus/map.html) | Search forms, Leaflet rendering and interactive place pop-ups. |
+| [campus/tests.py](campus/tests.py) | Spatial query and GeoJSON tests. |
+
+### API examples
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/api/areas/` | List campus boundaries as GeoJSON. |
+| GET | `/api/facilities/?category=restaurant&q=Sasta` | Search facility names and categories across campuses. |
+| GET | `/api/facilities/nearby/` | Find facilities within a radius in metres of `lat` and `lon`. |
+| GET | `/api/areas/<id>/facilities/` | List facilities assigned to the campus and unassigned facilities inside its boundary. |
+| GET | `/api/demo-eircode/?eircode=D24%20TNP8` | Resolve a supported demo Eircode. |
+| GET, POST | `/api/facilities/<id>/ratings/` | Read the community rating or submit a star rating. |
+| GET, POST | `/api/facilities/<id>/crowd-reports/` | Read or submit a crowd report. |
+| POST | `/api/facilities/<id>/accessibility-issues/` | Submit an issue and an optional note for staff review. |
+
+## Tests
+
+```sh
 docker compose exec web python manage.py check
+docker compose exec web python manage.py test --keepdb
 ```
 
-### 4. Load demonstration data
-
-```bash
-docker compose exec web python manage.py seed_demo
-```
-
-This creates or updates the following records:
-
-- Grangegorman Demo Area
-- Grangegorman Demo Entrance
-- Grangegorman Demo Lift
-- Grangegorman Demo Toilet
-- Grangegorman Demo Parking
-- Grangegorman Demo Path
-
-Running the command again updates records with those names.
-Renaming a record means a later run can recreate the original named record.
-
-### 5. Create an administrator
-
-```bash
-docker compose exec web python manage.py createsuperuser
-```
-
-Choose your own username and password.
-
-## Local addresses
-
-| Service | Address |
-| --- | --- |
-| Application | http://localhost:8000/ |
-| Django administration | http://localhost:8000/admin/ |
-| pgAdmin | http://localhost:5050/ |
-
-Sign in to pgAdmin using the credentials configured in .env.
-To register the database server, use host db, port 5432, and the PostgreSQL
-database credentials from .env.
-
-## Using the application
-
-### Nearby facilities
-
-Enter a radius, then click the map to choose the search centre.
-The permitted radius is greater than zero and at most 50,000 metres.
-Results show facility names and distances.
-
-For the demonstration dataset, try a 500-metre radius near the campus markers.
-
-### Facilities in an area
-
-Select Grangegorman Demo Area and click Find facilities in area.
-On a database containing only the demonstration dataset, four facilities
-should be returned.
-
-### Paths intersecting an area
-
-Select Grangegorman Demo Area and click Show paths in area.
-The demonstration path should appear on the map.
-
-### Facility CRUD
-
-Sign in through Django admin as a staff user, then return to the application.
-Refresh the application after signing in so the form receives a current
-CSRF token.
-
-- Create: choose Create a new facility, complete the fields and save.
-- Read: select an existing facility to load its details.
-- Update: change the selected facility's fields and save.
-- Delete: select a facility, click Delete selected facility and confirm.
-
-Latitude and longitude are entered separately.
-GeoJSON coordinates and GeoDjango Point construction use longitude first.
-
-Campus areas and paths can be managed through Django admin.
-
-## Spatial data and queries
-
-All geometry fields use SRID 4326.
-
-| Model | Geometry | Field |
-| --- | --- | --- |
-| Facility | Point | location |
-| CampusArea | Polygon | boundary |
-| CampusPath | LineString | route |
-
-GeoDjango geometry fields use spatial indexes by default.
-
-| Query | Implementation |
-| --- | --- |
-| Proximity | location__distance_lte with a distance in metres |
-| Containment, including the boundary | location__coveredby |
-| Path and area intersection | route__intersects |
-
-Nearby results are annotated with Distance and ordered by distance.
-
-## API endpoints
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| GET | /api/facilities/ | Facility GeoJSON |
-| GET | /api/facilities/nearby/?lat=53.355&lon=-6.278&radius=500 | Nearby facilities |
-| GET | /api/facilities/<id>/ | One facility's details |
-| POST | /api/facilities/create/ | Create a facility |
-| PUT | /api/facilities/<id>/ | Update a facility |
-| DELETE | /api/facilities/<id>/ | Delete a facility |
-| GET | /api/areas/ | Campus-area GeoJSON |
-| GET | /api/areas/<id>/facilities/ | Facilities covered by an area |
-| GET | /api/areas/<id>/paths/ | Paths intersecting an area |
-
-POST, PUT and DELETE require a staff session and a valid CSRF token.
-Use IDs returned by the API; do not assume an area always has ID 1.
-
-## Persistence
-
-PostgreSQL stores its data in the postgres_data named volume.
-
-Stop the installation while keeping its database:
-
-```bash
-docker compose down
-```
-
-Start it again:
-
-```bash
-docker compose up -d
-```
-
-Saved records should remain.
-
-WARNING: docker compose down -v removes the project's named volumes,
-including its database.
-
-## Verification checklist
-
-- Django system check completes without errors.
-- All three campus migrations are applied.
-- The demonstration command can run twice without creating duplicate named records.
-- The three spatial searches return the expected demonstration results.
-- Staff can create, read, update and delete a temporary facility.
-- Unauthenticated users cannot create, update or delete facilities.
-- The layout is usable at desktop and mobile widths.
-- A saved facility remains after containers are removed and recreated.
-- A clean checkout can be installed using these instructions.
-
-Check migrations with:
-
-```bash
-docker compose exec web python manage.py showmigrations campus
-docker compose exec web python manage.py makemigrations --check --dry-run
-```
-
-## Troubleshooting
-
-Inspect service state and recent logs:
-
-```bash
-docker compose ps
-docker compose logs --tail=100 web db
-```
-
-If database tables are missing, run migrate.
-
-If writes are rejected, check that you are signed in as staff and refresh
-the application before retrying.
-
-The Compose configuration uses a fixed network subnet and fixed host ports.
-Stop other copies of this project before starting a separate installation.
-
-Changing POSTGRES_USER or POSTGRES_PASSWORD in .env does not automatically
-change credentials in an existing PostgreSQL database volume.
-
-## Limitations
-
-- Synthetic demonstration data is not suitable for real navigation.
-- Paths are sample geometries, not computed accessible routes.
-- Map tiles and Leaflet assets require external services.
-- The current Docker setup uses Django's development server and DEBUG=True.
-  It is intended for local coursework demonstration, not public deployment.
-
-
-## Architecture
-
-```mermaid
-flowchart TD
-    Browser["Browser: HTML, CSS and Leaflet"]
-    OSM["OpenStreetMap tile service"]
-
-    subgraph Docker["Docker network: campus_network"]
-        Django["Django: pages, JSON API and authentication"]
-        Database["PostgreSQL / PostGIS"]
-        PgAdmin["pgAdmin"]
-    end
-
-    Volume["Persistent volume: postgres_data"]
-
-    Browser -->|"HTTP requests on localhost:8000"| Django
-    Browser -->|"Map tile requests"| OSM
-    Django -->|"ORM and spatial queries on db:5432"| Database
-    PgAdmin -->|"Database administration"| Database
-    Database --> Volume
-```
-
-The browser renders the interface and requests spatial data from Django.
-Leaflet retrieves basemap tiles directly from OpenStreetMap.
-
-Docker Compose runs Django, PostGIS and pgAdmin as separate services on
-a custom network. PostgreSQL data is stored in a named volume so it
-survives container removal and recreation.
-
-### Django application structure
-
-The application follows Django's model–template–view pattern:
-
-- Models: Facility, CampusArea and CampusPath define stored spatial data.
-- Views: Python functions validate requests, run queries and return HTML or JSON.
-- Templates: campus/map.html provides the interface and browser interactions.
-- URL configuration: maps request paths to view functions.
-
-Django views perform the request-handling role associated with controllers
-in MVC terminology.
-
-## Database schema
-
-Each model has an automatically generated BigAutoField primary key named id.
-
-| Model | Field | Type | Constraints |
-| --- | --- | --- | --- |
-| Facility | name | CharField | Maximum 100 characters |
-| Facility | category | CharField | Maximum 20 characters; predefined choices |
-| Facility | description | TextField | May be blank |
-| Facility | location | PointField | SRID 4326; spatial index |
-| CampusArea | name | CharField | Maximum 100 characters |
-| CampusArea | description | TextField | May be blank |
-| CampusArea | boundary | PolygonField | SRID 4326; spatial index |
-| CampusPath | name | CharField | Maximum 100 characters |
-| CampusPath | description | TextField | May be blank |
-| CampusPath | route | LineStringField | SRID 4326; spatial index |
-
-Facility category values are entrance, lift, toilet, parking and other.
-The API validates category choices, required names and coordinate ranges.
-
-There are no foreign keys between these three models. Spatial relationships
-are calculated using geometry queries:
-
-- Proximity: facilities within a requested distance of a point.
-- Containment: facilities inside or on an area's boundary.
-- Intersection: paths sharing any portion or point with an area.
-
-Spatial indexes are created by the GeoDjango geometry fields, which have
-spatial indexing enabled by default.
-
-## Local deployment configuration
-
-DJANGO_DEBUG and DJANGO_ALLOWED_HOSTS are passed to Django through
-Docker Compose environment variables.
-
-The demonstrated local configuration uses DJANGO_DEBUG=True and Django's
-development server. It is not a production deployment.
-
-A public deployment would additionally require a production application
-server, static-file serving, DEBUG=False, appropriate host configuration,
-HTTPS and secure session/CSRF cookies.
-
-## Screenshots
-
-### Desktop
-![Desktop application](docs/screenshots/desktop.png)
-
-### Mobile
-![Mobile application](docs/screenshots/mobile.png)
-
-## Attribution
-
-Map display: Leaflet.
-Basemap data: © OpenStreetMap contributors.
+## Limitations and credits
+
+- Records labelled as demo data may use approximate or synthetic locations. Verify current accessibility with the venue before travelling.
+- The demo Eircode lookup supports `D24 FKT9` and `D24 TNP8`.
+- Search distances are straight-line distances. Walking and public transport directions open in Google Maps.
+- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The map is rendered with [Leaflet](https://leafletjs.com/).

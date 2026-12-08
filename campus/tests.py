@@ -4,7 +4,7 @@ from django.urls import reverse
 
 from .models import CampusArea, CampusPath, Facility
 
-
+# Test cases for spatial queries in the campus app.
 class SpatialQueryTests(TestCase):
     @classmethod
     def setUpTestData(cls):
