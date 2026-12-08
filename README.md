@@ -2,7 +2,9 @@
 
 SearchPal helps students find campus facilities and study spaces, check recorded accessibility information, and report barriers for review.
 
-**[Open the live application](https://campus-accessibility-explorer.onrender.com/)**
+<img width="496" height="426" alt="Screenshot 2026-12-08 231327" src="https://github.com/user-attachments/assets/9e838335-373c-47ab-b25c-ce7017f344af" />
+
+
 
 Advanced Web Mapping CA2 · Django, Django REST Framework, GeoDjango, PostgreSQL/PostGIS, Leaflet, OpenStreetMap and Docker.
 
