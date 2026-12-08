@@ -24,9 +24,30 @@ from rest_framework.response import Response
 from .models import Facility, CampusArea, CampusPath
 from .serializers import NearbyFacilityQuerySerializer
 
+from django.contrib.staticfiles import finders
+from django.http import FileResponse, Http404
+
 
 def map_page(request):
     return render(request, 'campus/map.html')
+
+@require_http_methods(["GET", "HEAD"])
+def pwa_asset(request, filename):
+    content_types = {
+        "manifest.webmanifest": "application/manifest+json",
+        "icon-192.png": "image/png",
+        "icon-512.png": "image/png",
+    }
+
+    content_type = content_types.get(filename)
+    if content_type is None:
+        raise Http404
+
+    asset_path = finders.find(f"campus/pwa/{filename}")
+    if asset_path is None:
+        raise Http404
+
+    return FileResponse(open(asset_path, "rb"), content_type=content_type)
 
 
 @api_view(["GET"])

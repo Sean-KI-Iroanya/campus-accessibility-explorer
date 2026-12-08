@@ -45,10 +45,12 @@ urlpatterns = [
         views.place_ratings,
         name="place_ratings",
     ),
-    
+
     path(
         "api/facilities/<int:facility_id>/accessibility-issues/",
         views.create_accessibility_issue,
         name="create_accessibility_issue",
     ),
+
+    path("pwa/<str:filename>", views.pwa_asset, name="pwa_asset"),
 ]
