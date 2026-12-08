@@ -2,13 +2,13 @@
 
 SearchPal helps students find campus facilities and study spaces, check recorded accessibility information, and report barriers for review.
 
-<img width="496" height="426" alt="Screenshot 2026-12-08 231327" src="https://github.com/user-attachments/assets/9e838335-373c-47ab-b25c-ce7017f344af" />
+<img width="621" height="586" alt="Screenshot 2026-12-08 230722" src="https://github.com/user-attachments/assets/40e3665c-b5fa-4399-862b-950a13148df6" />
+
 
 
 
 Advanced Web Mapping CA2 · Django, Django REST Framework, GeoDjango, PostgreSQL/PostGIS, Leaflet, OpenStreetMap and Docker.
 
-![SearchPal showing Maynooth University and the facility search panel](docs/screenshots/campus-map.webp)
 
 ## Try it in two minutes
 
@@ -25,18 +25,21 @@ Advanced Web Mapping CA2 · Django, Django REST Framework, GeoDjango, PostgreSQL
 
 Search by name or category. The **Search from** dropdown controls the search scope independently of the campus displayed on the map.
 
-![Gym results from a search across all campuses](docs/screenshots/gym-search.webp)
+<img width="802" height="682" alt="Screenshot 2026-12-08 230846" src="https://github.com/user-attachments/assets/d4f081ba-c8a0-4984-a62c-db44ad398643" />
+
 
 <details>
 <summary>More facility searches and photo pop-ups</summary>
 
 | Example | Screenshot |
 | --- | --- |
-| Social gathering spaces | [Four results including Maynooth Students’ Union](docs/screenshots/social-space-search.webp) |
-| Restaurants | [Five results including Sasta By The River](docs/screenshots/restaurant-search.webp) |
-| Lifts | [Three lift records in the demo dataset](docs/screenshots/lift-search.webp) |
-| The Hidden Gym | [Facility photo and recorded access details](docs/screenshots/hidden-gym-popup.webp) |
-| Maynooth Students’ Union | [Photo and access details on the campus map](docs/screenshots/students-union-popup.webp) |
+| Social gathering spaces | [Four results including Maynooth Students’ Union]| <img width="802" height="682" alt="Screenshot 2026-12-08 230846" src="https://github.com/user-attachments/assets/0c748b56-dccc-41cd-b1f7-62daba638b26" />
+
+| Restaurants | [Five results including Sasta By The River]<img width="802" height="682" alt="Screenshot 2026-12-08 230846 - Copy (2)" src="https://github.com/user-attachments/assets/709a333a-f848-4282-8f72-584282f4ae03" />
+ |
+| Lifts | [Three lift records in the demo dataset] <img width="811" height="712" alt="Screenshot 2026-12-08 230925" src="https://github.com/user-attachments/assets/14104b47-cea7-45c6-a03d-600baa3ef312" />
+ |
+
 
 </details>
 
@@ -44,9 +47,9 @@ Search by name or category. The **Search from** dropdown controls the search sco
 
 Use the selected campus, your current location, or a supported demo Eircode as the search origin. In this example, `D24 TNP8` returns the County Library and TU Dublin Tallaght Library, ordered by distance from the demo location.
 
-![Tallaght study-space search showing two library results for D24 TNP8](docs/screenshots/study-space-eircode.webp)
 
-[View the TU Dublin Tallaght Library pop-up](docs/screenshots/tallaght-library-popup.webp)
+[View the TU Dublin Tallaght Library pop-up] <img width="811" height="712" alt="Screenshot 2026-12-08 230925" src="https://github.com/user-attachments/assets/34822403-bfc6-4212-aa6b-e4af1d3d8248" />
+
 
 ### Directions and community reports
 
@@ -61,7 +64,8 @@ Use the selected campus, your current location, or a supported demo Eircode as t
 
 ### App installation
 
-SearchPal serves its [web app manifest](https://campus-accessibility-explorer.onrender.com/pwa/manifest.webmanifest) over HTTPS. The manifest defines the start page, standalone display mode, and 192px and 512px icons. Installation and standalone launch were verified in Microsoft Edge on Windows. Map tiles, searches and reports require a connection.
+SearchPal serves its [web app manifest] <img width="958" height="762" alt="Screenshot 2026-12-08 221133" src="https://github.com/user-attachments/assets/86e1701d-b67a-4533-9559-b70bb1175888" />
+ over HTTPS. The manifest defines the start page, standalone display mode, and 192px and 512px icons. Installation and standalone launch were verified in Microsoft Edge on Windows. Map tiles, searches and reports require a connection.
 
 ![Microsoft Edge confirming SearchPal was installed from the Render site](docs/screenshots/pwa-installed.webp)
 
@@ -74,7 +78,8 @@ Render builds the Django service from the [Dockerfile](Dockerfile) on the `ca2-d
 
 Django reads the database connection from `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` and `POSTGRES_PORT`. Configure these variables and `DJANGO_SECRET_KEY` in the Render service and set `DJANGO_DEBUG=False`.
 
-![Render logs showing the Dockerfile and Python base image being loaded](docs/screenshots/render-docker-build.webp)
+![Render logs showing the Dockerfile and Python base image being loaded] <img width="630" height="504" alt="Screenshot 2026-12-08 215206" src="https://github.com/user-attachments/assets/bdc40d69-3a59-4d8b-a26a-1c800d58e436" />
+
 
 ## Run locally
 
