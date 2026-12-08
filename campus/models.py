@@ -90,3 +90,23 @@ class PlaceRating(models.Model):
                 name="place_rating_score_between_1_and_5",
             ),
         ]
+
+class AccessibilityIssueReport(models.Model):
+    class IssueType(models.TextChoices):
+        LIFT_OUT_OF_SERVICE = "lift_out_of_service", "Lift out of service"
+        ENTRANCE_BLOCKED = "entrance_blocked", "Entrance blocked"
+        TOILET_UNAVAILABLE = "toilet_unavailable", "Accessible toilet unavailable"
+        INCORRECT_DETAILS = "incorrect_details", "Incorrect map information"
+
+    facility = models.ForeignKey(
+        Facility,
+        on_delete=models.CASCADE,
+        related_name="accessibility_issue_reports",
+    )
+    issue_type = models.CharField(max_length=32, choices=IssueType.choices)
+    note = models.CharField(max_length=300, blank=True)
+    reported_at = models.DateTimeField(auto_now_add=True)
+    reviewed = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"{self.facility}: {self.get_issue_type_display()}"

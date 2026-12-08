@@ -787,6 +787,89 @@ button.search-action:hover { background: var(--gold-light); }
         autoPanPadding: [16, 16]
     };
 
+    function addAccessibilityIssueForm(popup, facilityId) {
+        const details = document.createElement('details');
+        const heading = document.createElement('summary');
+        heading.textContent = 'Report an accessibility issue';
+
+        const form = document.createElement('form');
+
+        const issueLabel = document.createElement('label');
+        issueLabel.textContent = 'Issue';
+        const issue = document.createElement('select');
+        issue.required = true;
+        issue.add(new Option('Choose an issue', ''));
+
+        for (const [value, label] of [
+            ['lift_out_of_service', 'Lift out of service'],
+            ['entrance_blocked', 'Entrance blocked'],
+            ['toilet_unavailable', 'Accessible toilet unavailable'],
+            ['incorrect_details', 'Incorrect map information']
+        ]) {
+            issue.add(new Option(label, value));
+        }
+        issueLabel.append(issue);
+
+        const noteLabel = document.createElement('label');
+        noteLabel.textContent = 'Short note (optional)';
+        const note = document.createElement('input');
+        note.type = 'text';
+        note.maxLength = 300;
+        noteLabel.append(note);
+
+        const submit = document.createElement('button');
+        submit.type = 'submit';
+        submit.textContent = 'Send report';
+
+        const status = document.createElement('div');
+        status.setAttribute('role', 'status');
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (submit.disabled) return;
+
+            const token = document.querySelector('#crowd-csrf input')?.value;
+            if (!token) {
+                status.textContent = 'Refresh the page and try again.';
+                return;
+            }
+
+            submit.disabled = true;
+            status.textContent = 'Sending report…';
+
+            try {
+                const response = await fetch(
+                    `/api/facilities/${encodeURIComponent(facilityId)}/accessibility-issues/`,
+                    {
+                        method: 'POST',
+                        headers: { 'X-CSRFToken': token },
+                        body: new URLSearchParams({
+                            issue_type: issue.value,
+                            note: note.value.trim()
+                        })
+                    }
+                );
+                const result = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    status.textContent = result.error || 'Could not send the report. Try again.';
+                    return;
+                }
+
+                form.reset();
+                status.textContent = 'Report submitted for review.';
+            } catch {
+                status.textContent = 'Could not send the report. Try again.';
+            } finally {
+                submit.disabled = false;
+            }
+        });
+
+        form.append(issueLabel, noteLabel, submit, status);
+        details.append(heading, form);
+        popup.append(details);
+    }
+
     function refreshFacilities(fit = false, options = {}) {
     const loadId = ++latestMarkerLoad;
     const areaId = document.getElementById('area-select').value;
@@ -823,6 +906,7 @@ button.search-action:hover { background: var(--gold-light); }
                     addDirectionLinks(popup, lat, lng);
                     addShareButton(popup, feature.properties.id);
                     addFacilityRating(popup, layer, feature.properties.id);
+                    addAccessibilityIssueForm(popup, feature.properties.id);
                     layer.bindPopup(popup, facilityPopupOptions);
                 }
             }).addTo(map);
@@ -1122,7 +1206,7 @@ button.search-action:hover { background: var(--gold-light); }
             }
 
                 addFacilityRating(popup, marker, feature.properties.id);
-
+                addAccessibilityIssueForm(popup, feature.properties.id);
                 marker.bindPopup(popup, facilityPopupOptions);
             }
         }).addTo(map);

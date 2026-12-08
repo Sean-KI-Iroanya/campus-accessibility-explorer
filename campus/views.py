@@ -11,6 +11,7 @@ from django.contrib.gis.measure import D
 from django.views.decorators.http import require_http_methods
 from django.utils import timezone
 from .models import CrowdReport
+from .models import AccessibilityIssueReport
 
 from uuid import uuid4
 from django.db.models import Avg, Count, Q
@@ -422,6 +423,28 @@ def create_crowd_report(request, facility_id):
 
     report = CrowdReport.objects.create(facility=facility, status=status)
     return JsonResponse({"status": report.get_status_display()}, status=201)
+
+@require_http_methods(["POST"])
+def create_accessibility_issue(request, facility_id):
+    issue_type = request.POST.get("issue_type", "")
+    note = request.POST.get("note", "").strip()
+
+    if issue_type not in AccessibilityIssueReport.IssueType.values:
+        return JsonResponse({"error": "Choose an accessibility issue."}, status=400)
+
+    if len(note) > 300:
+        return JsonResponse({"error": "Keep your note to 300 characters."}, status=400)
+
+    facility = Facility.objects.filter(pk=facility_id).first()
+    if facility is None:
+        return JsonResponse({"error": "Facility not found."}, status=404)
+
+    AccessibilityIssueReport.objects.create(
+        facility=facility,
+        issue_type=issue_type,
+        note=note,
+    )
+    return JsonResponse({"message": "Report submitted for review."}, status=201)
 
 @require_http_methods(["GET"])
 def demo_eircode_lookup(request):
