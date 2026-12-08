@@ -3,6 +3,7 @@ from django.db import transaction
 
 from campus.models import Facility
 
+### This script adds campus libraries to the database.
 libraries = [
     ("TU Dublin Tallaght Library", -6.365640, 53.291080),
     ("Eavan Boland Library", -6.256148, 53.343729),
@@ -11,6 +12,7 @@ libraries = [
     ("John Paul II Library", -6.599321, 53.381457),
 ]
 
+# Use a transaction to ensure that all operations are atomic
 with transaction.atomic():
     for name, longitude, latitude in libraries:
         _, created = Facility.objects.get_or_create(

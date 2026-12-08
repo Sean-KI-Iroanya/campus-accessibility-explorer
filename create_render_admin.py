@@ -5,6 +5,7 @@ from django.db import connections
 
 from django.core.management import call_command
 
+### This script creates a superuser in the Render-hosted database.
 cloud_host = "dpg-dcbd8aek1f9s73a1s1ag-a.frankfurt-postgres.render.com"
 if not cloud_host.endswith(".render.com"):
     raise SystemExit("Enter the full external Render database hostname first.")

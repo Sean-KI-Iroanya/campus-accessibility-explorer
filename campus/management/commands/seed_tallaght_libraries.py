@@ -4,7 +4,7 @@ from django.db import transaction
 
 from campus.models import Facility, CampusArea
 
-
+### This script adds the two Tallaght libraries used in the demo.
 class Command(BaseCommand):
     help = "Add the two Tallaght libraries used in the demo."
 

@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import views
 
+## URL patterns for the campus app, including API endpoints for facilities, areas, and paths.
 urlpatterns = [
     path('', views.map_page, name='map_page'),
     path('api/facilities/', views.facility_list, name='facility_list'),

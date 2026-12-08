@@ -28,6 +28,7 @@ class Command(BaseCommand):
             srid=4326,
         )
 
+        # Create or update the Grangegorman demo area
         CampusArea.objects.update_or_create(
             name="Grangegorman Demo Area",
             defaults={

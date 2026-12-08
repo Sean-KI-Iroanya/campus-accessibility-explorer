@@ -5,14 +5,17 @@ from django.db import connections, transaction
 
 from campus.models import CampusArea, Facility
 
+## This script copies demo data from the local database to the Render-hosted database.
 cloud_host = "dpg-dcbd8aek1f9s73a1s1ag-a.frankfurt-postgres.render.com"
 if not cloud_host.endswith(".render.com"):
     raise SystemExit("Enter the full external Render database hostname first.")
 
+## Prompt for the Render database password and username
 cloud_password = getpass("Current Render database password: ")
 if not cloud_password:
     raise SystemExit("No password entered. Run the command again.")
 
+## Create a new database connection for the Render database
 cloud_config = deepcopy(connections.databases["default"])
 cloud_config.update(
     HOST=cloud_host,
@@ -21,7 +24,11 @@ cloud_config.update(
     USER=input("Current Render database username: ").strip(),
     PASSWORD=cloud_password,
 )
+
+# Set SSL mode to require for the Render database connection
 cloud_config["OPTIONS"]["sslmode"] = "require"
+
+# Add the new connection to Django's database connections
 connections.databases["render_import"] = cloud_config
 
 area_names = [
@@ -40,6 +47,7 @@ restaurant_names = [
     "Sasta By The River",
 ]
 
+# Use a transaction to ensure that all operations are atomic
 with transaction.atomic(using="render_import"):
     local_areas = CampusArea.objects.using("default").filter(name__in=area_names)
     area_ids = {}
@@ -66,11 +74,17 @@ with transaction.atomic(using="render_import"):
                 value = area_ids[value]
             defaults[field.attname] = value
 
-        _, created = Facility.objects.using("render_import").update_or_create(
+        cloud_facility, created = Facility.objects.using("render_import").get_or_create(
             name=facility.name,
             category=facility.category,
             defaults=defaults,
         )
         added += int(created)
+
+        if not created and facility.photo_url:
+            Facility.objects.using("render_import").filter(
+                pk=cloud_facility.pk,
+                photo_url="",
+            ).update(photo_url=facility.photo_url)
 
 print(f"Verified {len(area_ids)} campus areas on Render. Added {added} facilities.")

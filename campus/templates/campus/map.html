@@ -14,6 +14,7 @@
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
 >
 
+
 <style>
 :root {
     color-scheme: dark;
@@ -525,6 +526,7 @@ button.search-action:hover { background: var(--gold-light); }
 <script>
     const searchTabs = Array.from(document.querySelectorAll('.search-tabs [role="tab"]'));
 
+    // Activate the selected search tab and hide the other.
     function activateSearchTab(activeTab) {
         for (const tab of searchTabs) {
             const selected = tab === activeTab;
@@ -565,6 +567,7 @@ button.search-action:hover { background: var(--gold-light); }
     const mapLoading = document.getElementById('map-loading');
     const mapLoadingMessage = document.getElementById('map-loading-message');
 
+    // Show an error message if the map fails to load.
     function showMapLoadError(message) {
         mapPanel.setAttribute('aria-busy', 'false');
         mapLoading.classList.add('is-error');
@@ -586,7 +589,7 @@ button.search-action:hover { background: var(--gold-light); }
 
     let facilitiesLayer = null;
 
-
+    // Add a photo to the facility's popup if available.
     function addFacilityPhoto(popup, properties) {
         if (!properties.photo_url) return;
 
@@ -633,6 +636,7 @@ button.search-action:hover { background: var(--gold-light); }
         popup.append(button, status, manualCopy);
     }
 
+    // Add links to Google Maps for walking and public transport directions to the facility's popup.
     function addDirectionLinks(popup, latitude, longitude) {
         
         const travelModes = [
@@ -657,6 +661,7 @@ button.search-action:hover { background: var(--gold-light); }
 
     let latestMarkerLoad = 0;
 
+    // Create a visual representation of the average rating with stars.
     function createRatingStars(average, count) {
         const score = Math.max(0, Math.min(5, Number(average)));
         const stars = document.createElement('span');
@@ -681,6 +686,7 @@ button.search-action:hover { background: var(--gold-light); }
         return stars;
     }
 
+    // Add a rating picker to the facility's popup and handle rating submission.
     function addFacilityRating(popup, marker, facilityId) {
         const ratingUrl = `/api/facilities/${encodeURIComponent(facilityId)}/ratings/`;
 
@@ -702,6 +708,7 @@ button.search-action:hover { background: var(--gold-light); }
         let saving = false;
         let summaryRequest = 0;
 
+        // Show the average rating and number of ratings in the popup.
         function showAverage({ average, count }) {
             summary.replaceChildren('Community rating: ');
             summary.append(count > 0
@@ -790,6 +797,7 @@ button.search-action:hover { background: var(--gold-light); }
         autoPanPadding: [16, 16]
     };
 
+    // Add a form to the facility's popup for reporting accessibility issues.
     function addAccessibilityIssueForm(popup, facilityId) {
         const details = document.createElement('details');
         const heading = document.createElement('summary');
@@ -873,6 +881,7 @@ button.search-action:hover { background: var(--gold-light); }
         popup.append(details);
     }
 
+    // Load the facilities for the selected campus and display them on the map.
     function refreshFacilities(fit = false, options = {}) {
     const loadId = ++latestMarkerLoad;
     const areaId = document.getElementById('area-select').value;
@@ -934,6 +943,7 @@ button.search-action:hover { background: var(--gold-light); }
         eircodeInput.required = usesEircode;
     });
 
+    // Get the user's current location using the Geolocation API.
     function getStudyPosition() {
         return new Promise((resolve, reject) => {
             if (!navigator.geolocation) {
@@ -948,6 +958,7 @@ button.search-action:hover { background: var(--gold-light); }
         });
     }
 
+    // Open a facility's popup and zoom to it on the map.
     function openFacility(feature) {
         selectedDestinationLayer.clearLayers().addData(feature);
         const [marker] = selectedDestinationLayer.getLayers();
@@ -959,6 +970,7 @@ button.search-action:hover { background: var(--gold-light); }
         }
     }
 
+    // Render the search results for study spaces in the results list.
     function renderSearchResults(results, features) {
         for (const feature of features) {
             const { name, distance_metres, average_rating, rating_count } = feature.properties;
