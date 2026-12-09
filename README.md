@@ -55,10 +55,14 @@ Use the selected campus, your current location, or a supported demo Eircode as t
 
 | Feature | Screenshot |
 | --- | --- |
-| Directions and sharing | [Walking and public transport directions and the Copy place link button](docs/screenshots/directions-and-share.webp) |
-| Crowd reporting | [A saved Crowded report with its submission time](docs/screenshots/crowd-report.webp) |
-| Community ratings | [A saved star rating and the community average](docs/screenshots/community-rating.webp) |
-| Accessibility reporting | [A lift issue submitted for staff review](docs/screenshots/accessibility-report.webp) |
+| Directions and sharing | [Walking and public transport directions and the Copy place link button] <img width="646" height="501" alt="Screenshot 2026-12-08 231245" src="https://github.com/user-attachments/assets/05ecdd0b-fc52-4a17-afcc-e56a7956a1db" />
+ |
+| Crowd reporting | <img width="545" height="441" alt="Screenshot 2026-12-08 231252" src="https://github.com/user-attachments/assets/945b5c9b-f0a4-46bf-9f62-36406481fba5" />
+
+ |
+| Community ratings | [A saved star rating and the community average] <img width="541" height="524" alt="Screenshot 2026-12-08 231306" src="https://github.com/user-attachments/assets/dd23ac6f-8097-4f3c-89d9-2449f7c2e1bc" />
+ |
+| Accessibility reporting | <img width="646" height="501" alt="Screenshot 2026-12-08 231245" src="https://github.com/user-attachments/assets/6a30cd67-d543-4fb4-8895-a21c627d25e5" |
 
 ## PWA and Render deployment
 
@@ -67,10 +71,13 @@ Use the selected campus, your current location, or a supported demo Eircode as t
 SearchPal serves its [web app manifest] <img width="958" height="762" alt="Screenshot 2026-12-08 221133" src="https://github.com/user-attachments/assets/86e1701d-b67a-4533-9559-b70bb1175888" />
  over HTTPS. The manifest defines the start page, standalone display mode, and 192px and 512px icons. Installation and standalone launch were verified in Microsoft Edge on Windows. Map tiles, searches and reports require a connection.
 
-![Microsoft Edge confirming SearchPal was installed from the Render site](docs/screenshots/pwa-installed.webp)
+![Microsoft Edge confirming SearchPal was installed from the Render site] <img width="942" height="806" alt="Screenshot 2026-12-08 222437" src="https://github.com/user-attachments/assets/d58acfd8-a940-48d6-a1a7-2b796ae6d8c0" />
 
-- [Local manifest request returning HTTP 200](docs/screenshots/local-manifest.webp)
-- [Live manifest preview in Edge DevTools](docs/screenshots/render-manifest.webp)
+
+- [Local manifest request returning HTTP 200] <img width="958" height="762" alt="Screenshot 2026-12-08 221133" src="https://github.com/user-attachments/assets/e4b5d385-e909-4cfd-9a03-7a128a487598" />
+
+- [Live manifest preview in Edge DevTools] <img width="959" height="855" alt="Screenshot 2026-12-08 222318" src="https://github.com/user-attachments/assets/7f3d3665-f8f8-4777-a2aa-f33f6bb291fd" />
+
 
 ### Docker on Render
 
